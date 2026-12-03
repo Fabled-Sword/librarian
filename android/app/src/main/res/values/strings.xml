@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Librarian</string>
+    <string name="downloads_channel">Downloads</string>
+    <string name="downloads_channel_about">Books being kept on this phone to play and read offline.</string>
+</resources>

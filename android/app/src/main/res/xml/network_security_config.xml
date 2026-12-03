@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Cleartext is permitted app-wide. The server's address is
+  typed by the reader at runtime, and self-hosted Librarians commonly run plain
+  HTTP on a LAN (http://librarian.lan, say). A
+  domain list cannot name hosts nobody knows until runtime.
+
+  WHAT IT CANNOT SAY IS SAID IN CODE: api/LocalNetwork.kt refuses to
+  send a password or the session token over plain HTTP to an address on the
+  internet. Only this network's addresses may be http://.
+
+  Not a tamper risk for the in-app updater: an APK altered in transit and
+  re-signed is refused by the platform as a signature mismatch.
+-->
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <base-config
+        cleartextTrafficPermitted="true"
+        tools:ignore="InsecureBaseConfiguration" />
+</network-security-config>

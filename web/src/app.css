@@ -1,0 +1,68 @@
+/* Faces first: a @font-face must be declared before the rules that reference
+   the family, or the first paint uses the fallback and reflows. */
+@import './lib/fonts.css';
+@import './lib/tokens.css';
+/* The house component recipes, before Tailwind so a utility class can still
+   override one at a call site. */
+@import './lib/components.css';
+@import 'tailwindcss';
+
+/*
+ * The house rule this block exists for, quoted because the failure it names is
+ * subtle: "extend the framework's theme WITH these tokens and lock the palette
+ * down explicitly. Do not leave the framework's default colours reachable: the
+ * failure mode is not that someone picks a wrong colour on purpose, it is that
+ * bg-gray-800 is always there and always almost right."
+ *
+ * `--color-*: initial` erases Tailwind's entire default palette, so `bg-gray-800`
+ * stops resolving and the mistake becomes visible instead of plausible. What is
+ * declared below is the whole of what an app class may reach for.
+ *
+ * `@theme inline` rather than `@theme`: these values REFERENCE tokens defined in
+ * tokens.css, and inline keeps them as var() references so the light-mode block
+ * there still moves them. A plain @theme would snapshot the dark values and the
+ * theme switch would silently stop working.
+ */
+@theme inline {
+  --color-*: initial;
+
+  --color-accent: var(--fs-accent);
+  --color-accent-soft: var(--fs-accent-soft);
+  --color-accent-deep: var(--fs-accent-deep);
+
+  --color-page: var(--fs-surface-page);
+  --color-raised: var(--fs-surface-raised);
+  --color-hover: var(--fs-surface-hover);
+
+  --color-text-primary: var(--fs-text-primary);
+  --color-text-secondary: var(--fs-text-secondary);
+  --color-text-tertiary: var(--fs-text-tertiary);
+  --color-text-on-action: var(--fs-text-on-action);
+
+  --color-border: var(--fs-border-color);
+
+  --color-success: var(--fs-success);
+  --color-warning: var(--fs-warning);
+  --color-error: var(--fs-error);
+  --color-info: var(--fs-info);
+  --color-destructive: var(--fs-destructive);
+
+  --font-display: var(--fs-font-display);
+  --font-body: var(--fs-font-body);
+  --font-mono: var(--fs-font-mono);
+
+  --radius-sm: var(--fs-radius-sm);
+  --radius-md: var(--fs-radius-md);
+  --radius-lg: var(--fs-radius-lg);
+  --radius-xl: var(--fs-radius-xl);
+}
+
+/* Dark-mode-first: the base layer IS the dark palette, and light is the
+   override. That is the house architecture, not a preference. */
+html {
+  background: var(--fs-surface-page);
+  color: var(--fs-text-primary);
+  font-family: var(--fs-font-body);
+  font-size: var(--fs-size-body);
+  line-height: var(--fs-leading-body);
+}

@@ -1,0 +1,5 @@
+<resources>
+    <!-- Design system 8: fs-surface-page (dark) and fs-accent. XML comments may not hold a double hyphen. -->
+    <color name="surface_page">#14171A</color>
+    <color name="accent">#B76263</color>
+</resources>

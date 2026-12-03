@@ -1,0 +1,148 @@
+/*
+ * A PDF's pages in the reader (pdf.ts). Laid out by the engine rather than a
+ * component, so these are plain global rules under its own .pdf-scroller.
+ */
+.pdf-scroller {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  /* What PDF.js's text layer rounds its size to. */
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+}
+
+/* A page at a time, turned sideways — a swipe, as in the EPUB reader. */
+.pdf-scroller.paged {
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+}
+.pdf-scroller.paged .pdf-track {
+  display: flex;
+  height: 100%;
+}
+.pdf-scroller.paged .pdf-row {
+  flex: 0 0 100%;
+  height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+/* Scrolling: the pages one under another. */
+.pdf-scroller.scrolled .pdf-track {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+}
+
+.pdf-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.pdf-page {
+  position: relative;
+  flex: none;
+  /* Seen only until the page is drawn over it. */
+  background: var(--fs-surface-raised);
+  box-shadow: var(--fs-shadow-2);
+}
+.pdf-page canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* A page is white paper, as printed. On a dark ground it is drawn into the
+   dark instead: its white turned down, its colours keeping their hue. */
+.pdf-scroller.dark .pdf-page canvas {
+  filter: invert(0.9) hue-rotate(180deg);
+}
+
+.pdf-note {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: var(--fs-space-2);
+  color: var(--fs-text-secondary);
+  font-size: var(--fs-size-body-sm);
+  text-align: center;
+}
+.pdf-page.drawn .pdf-note {
+  display: none;
+}
+
+/* Highlights, under the text so a press can still select it. */
+.pdf-marks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.pdf-marks > div {
+  position: absolute;
+  opacity: 0.35;
+  border-radius: 2px;
+}
+
+/* Search matches, lit through the CSS Custom Highlight API. */
+::highlight(fl-pdf-search) {
+  background-color: color-mix(in srgb, var(--fs-accent) 45%, transparent);
+}
+
+/*
+ * PDF.js's text layer: its runs of text laid transparent over the canvas,
+ * there to be selected. From pdf.js's own web/pdf_viewer.css (Apache-2.0),
+ * the rules the layer needs to line up with the page and no more.
+ */
+.pdf-scroller .textLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: clip;
+  opacity: 1;
+  line-height: 1;
+  text-align: initial;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  caret-color: transparent;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+.pdf-scroller .textLayer :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+  user-select: text;
+}
+.pdf-scroller .textLayer > :not(.markedContent),
+.pdf-scroller .textLayer .markedContent span:not(.markedContent) {
+  z-index: 1;
+  --font-height: 0;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  --scale-x: 1;
+  --rotate: 0deg;
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+.pdf-scroller .textLayer .markedContent {
+  display: contents;
+}
+.pdf-scroller .textLayer ::selection {
+  background: color-mix(in srgb, var(--fs-accent) 40%, transparent);
+  color: transparent;
+}
+.pdf-scroller .textLayer br::selection {
+  background: transparent;
+}

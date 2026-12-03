@@ -1,0 +1,22 @@
+<!doctype html>
+<!--
+  PLACEHOLDER, committed on purpose.
+
+  //go:embed all:build in web/embed.go needs this directory to exist and to
+  contain the shell, or the Go build fails on a fresh checkout — for every
+  developer who has not run `npm run build`, and for CI before the Node lane
+  runs. The real bundle overwrites it; .gitignore drops the generated _app/
+  subtree so the overwrite does not show up as a diff.
+
+  Reaching this page in a running service means the binary was built without
+  the web bundle: check that the Node stage ran before the Go stage.
+-->
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Fabled Librarian</title>
+	</head>
+	<body>
+		<p>The web bundle was not built into this binary.</p>
+	</body>
+</html>

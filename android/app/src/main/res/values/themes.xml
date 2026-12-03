@@ -1,0 +1,8 @@
+<resources>
+    <!-- Compose's MaterialTheme does the theming. This only drops the action
+         bar and paints the window the page colour, so a cold start does not
+         flash white. -->
+    <style name="Theme.Librarian" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/surface_page</item>
+    </style>
+</resources>

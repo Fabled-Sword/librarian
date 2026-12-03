@@ -1,0 +1,19 @@
+/*
+ * The reader's own shared styles: a list beside the book, without the
+ * browser's bullets and indent. Each entry is an Entry.svelte.
+ */
+.reader-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/*
+ * A highlighted passage, quoted — in the Notes list, below the page while
+ * it is open, and on the book's page: the colour it was highlighted in runs
+ * down its left. Set --swatch to that colour (HIGHLIGHT_FILL).
+ */
+.highlight-quote {
+  padding-left: var(--fs-space-3);
+  border-left: 4px solid var(--swatch);
+}

@@ -1,0 +1,73 @@
+# Fabled Librarian — Docker Swarm.
+#
+#   docker stack deploy -c fabledlibrarian.stack.yml fabledlibrarian
+#
+# Create the secrets first. printf, not echo: a trailing newline is a password
+# that does not match, reported as a plain authentication failure.
+#
+#   printf 'PASSWORD' | docker secret create fl_postgres_password -
+#   printf 'postgres://fabledlibrarian:PASSWORD@db:5432/fabledlibrarian?sslmode=disable' \
+#     | docker secret create fl_database_url -
+#
+# stack deploy resolves the tag to a digest and pins it. To update, pull the
+# new image with `docker service update --image <image> fabledlibrarian_app`.
+
+version: "3.8"
+
+services:
+  app:
+    image: ghcr.io/fabled-sword/librarian:latest
+    environment:
+      FL_DATABASE_URL_FILE: /run/secrets/fl_database_url
+      # The user that owns your media. Set these to match, or the library is
+      # read as somebody else. `stat -c '%u:%g' /srv/books`
+      PUID: "1000"
+      PGID: "1000"
+    secrets:
+      - fl_database_url
+    ports:
+      - target: 8080
+        published: 8080
+    volumes:
+      # Same path inside and out — root folder rows store absolute paths.
+      - type: bind
+        source: /srv/books
+        target: /srv/books
+      - type: volume
+        source: fl_data
+        target: /var/lib/fabledlibrarian
+    deploy:
+      # A constraint, not a starting value: the app runs background passes
+      # (scanner, provider refresh) and N copies means N of each.
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: fabledlibrarian
+      POSTGRES_USER: fabledlibrarian
+      POSTGRES_PASSWORD_FILE: /run/secrets/fl_postgres_password
+    secrets:
+      - fl_postgres_password
+    volumes:
+      - type: volume
+        source: fl_pgdata
+        target: /var/lib/postgresql/data
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+
+secrets:
+  fl_database_url:
+    external: true
+  fl_postgres_password:
+    external: true
+
+volumes:
+  fl_data:
+  fl_pgdata:

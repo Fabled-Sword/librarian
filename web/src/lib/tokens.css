@@ -1,0 +1,169 @@
+/*
+ * Fabled Librarian — generated stylesheet
+ * Source: the Fabled Librarian design system, a child of FabledSword.
+ *
+ * Purpose tokens only. This sheet declares what values MEAN; it styles
+ * no elements. Buttons, tables and input schemes live as snippets that
+ * reference these names, so each value is stated once and reused rather
+ * than restated per element.
+ *
+ * GENERATED from the design system; change the system, not this file.
+ *
+ * The single override this app makes over the house style is --fs-accent:
+ * dusty brick #B76263. Every tint, the active border, the focus ring and the
+ * CTA gradient derive from that one token, so changing it moves all of them
+ * and none of them can disagree.
+ *
+ * It cannot go darker: nothing clears the 3:1 graphics floor on all three
+ * house surfaces below L* ~51, because on a dark UI "darker" and "lower
+ * contrast" are the same move. The oxblood identity arrives through
+ * --fs-accent-deep.
+ */
+
+:root {
+  /* accent */
+  --fs-accent: #b76263;
+  --fs-accent-soft: color-mix(in srgb, var(--fs-accent) 15%, transparent);
+  --fs-accent-faint: color-mix(in srgb, var(--fs-accent) 8%, transparent);
+  --fs-accent-deep: color-mix(in srgb, var(--fs-accent) 70%, black);
+  --fs-accent-wash: color-mix(in srgb, var(--fs-accent) 22%, transparent);
+  --fs-gradient-cta: linear-gradient(135deg, var(--fs-accent), var(--fs-accent-deep));
+  --fs-glow-cta: 0 2px 10px color-mix(in srgb, var(--fs-accent) 35%, transparent);
+  --fs-glow-cta-hover: 0 4px 24px color-mix(in srgb, var(--fs-accent) 65%, transparent);
+  --fs-accent-fg: color-mix(in srgb, var(--fs-accent) 45%, var(--fs-text-primary));
+
+  /* action */
+  --fs-action-primary: #4a5d3f;
+  --fs-action-secondary: #8b7355;
+  --fs-action-tertiary: var(--fs-border-color);
+  --fs-action-destructive: var(--fs-destructive);
+  --fs-action-primary-hover: color-mix(in srgb, var(--fs-action-primary) 88%, white);
+  --fs-action-secondary-hover: color-mix(in srgb, var(--fs-action-secondary) 88%, white);
+  --fs-action-destructive-hover: color-mix(in srgb, var(--fs-action-destructive) 88%, white);
+
+  /* border */
+  --fs-border-color: #3f4651;
+  --fs-border: 0.5px solid var(--fs-border-color);
+  --fs-border-hover: 0.5px solid color-mix(in srgb, var(--fs-text-secondary) 30%, transparent);
+  --fs-border-active: 2px solid var(--fs-accent);
+  --fs-border-mark-width: 2px;
+
+  /* elevation */
+  --fs-shadow-1: 0 1px 0 rgba(0, 0, 0, 0.4);
+  --fs-shadow-2: 0 4px 12px rgba(0, 0, 0, 0.35);
+  --fs-shadow-3: 0 16px 40px rgba(0, 0, 0, 0.5);
+
+  /* focus */
+  --fs-focus-ring: 0 0 0 2px var(--fs-accent);
+
+  /* font — the three faces are vendored under lib/fonts and declared in
+     lib/fonts.css, served from this app's own origin. The fallbacks
+     stay: they cover the moment before the face loads, and a reader whose
+     browser refuses woff2 for any reason still gets something sensible. */
+  --fs-font-display: 'Fraunces', Georgia, serif;
+  --fs-font-body: 'Inter', system-ui, sans-serif;
+  --fs-font-mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+
+  /* icon */
+  --fs-icon-stroke: 1.5px;
+  --fs-icon-stroke-sm: 1px;
+
+  /* layout */
+  --fs-layout-prose: 65ch;
+  --fs-layout-page-max: 1200px;
+  --fs-layout-page-pad: 1rem;
+  --fs-layout-sidebar: 260px;
+  --fs-layout-header: 52px;
+  --fs-layout-form: 28rem;
+  --fs-layout-tile: 9rem;
+  --fs-layout-thumb: 3.25rem;
+
+  /* motion */
+  --fs-ease: cubic-bezier(0.2, 0.6, 0.2, 1);
+  --fs-dur-fast: 120ms;
+  --fs-dur-base: 180ms;
+  --fs-dur-slow: 280ms;
+  --fs-dur-loop: 1.6s;
+
+  /* radius */
+  --fs-radius-sm: 4px;
+  --fs-radius-md: 8px;
+  --fs-radius-lg: 12px;
+  --fs-radius-xl: 16px;
+  --fs-radius-pill: 9999px;
+
+  /* semantic */
+  --fs-success: var(--fs-action-primary);
+  --fs-warning: #8b6f1e;
+  --fs-error: #c04a1f;
+  --fs-info: #3d5a6e;
+  --fs-destructive: #6b2118;
+  --fs-error-fg: color-mix(in srgb, var(--fs-error) 50%, var(--fs-text-primary));
+  --fs-warning-fg: color-mix(in srgb, var(--fs-warning) 50%, var(--fs-text-primary));
+  --fs-info-fg: color-mix(in srgb, var(--fs-info) 50%, var(--fs-text-primary));
+  --fs-success-fg: color-mix(in srgb, var(--fs-success) 45%, var(--fs-text-primary));
+
+  /* space */
+  --fs-space-1: 4px;
+  --fs-space-2: 8px;
+  --fs-space-3: 12px;
+  --fs-space-4: 16px;
+  --fs-space-5: 20px;
+  --fs-space-6: 24px;
+  --fs-space-7: 32px;
+  --fs-space-8: 48px;
+  --fs-space-9: 64px;
+  --fs-space-10: 96px;
+
+  /* state */
+  --fs-disabled-opacity: 0.5;
+  --fs-overlay: rgba(0, 0, 0, 0.65);
+
+  /* surface */
+  --fs-surface-page: #14171a;
+  --fs-surface-raised: #1e2228;
+  --fs-surface-hover: #2c313a;
+  --fs-surface-code: var(--fs-surface-page);
+  --fs-surface-code-inline: var(--fs-surface-raised);
+  --fs-table-stripe: color-mix(in srgb, var(--fs-text-primary) 3%, transparent);
+
+  /* text */
+  --fs-text-primary: #e8e4d8;
+  --fs-text-secondary: #c2bfb4;
+  --fs-text-tertiary: #9c9a92;
+  --fs-text-on-action: #e8e4d8;
+  --fs-text-tertiary-fg: color-mix(in srgb, var(--fs-text-tertiary) 55%, var(--fs-text-primary));
+  --fs-text-secondary-fg: color-mix(in srgb, var(--fs-text-secondary) 90%, var(--fs-text-primary));
+
+  /* type */
+  --fs-size-display: 40px;
+  --fs-size-h1: 32px;
+  --fs-size-h2: 24px;
+  --fs-size-h3: 18px;
+  --fs-size-body: 15px;
+  --fs-size-body-sm: 13px;
+  --fs-size-label: 12px;
+  --fs-size-code: 13px;
+  --fs-size-tiny: 11px;
+  --fs-weight-regular: 400;
+  --fs-weight-medium: 500;
+  --fs-leading-heading: 1.3;
+  --fs-leading-body: 1.5;
+  --fs-leading-longform: 1.7;
+  --fs-tracking-tiny: 0.08em;
+}
+
+[data-theme='light'] {
+  --fs-accent-wash: color-mix(in srgb, var(--fs-accent) 20%, transparent);
+  --fs-glow-cta-hover: 0 4px 20px color-mix(in srgb, var(--fs-accent) 55%, transparent);
+  --fs-border-color: #d9d6ce;
+  --fs-overlay: rgba(0, 0, 0, 0.45);
+  --fs-surface-page: #f5f1e8;
+  --fs-surface-raised: #fbf8f0;
+  --fs-surface-hover: #efeae0;
+  --fs-surface-code: #ebedf0;
+  --fs-surface-code-inline: #ebedf0;
+  --fs-text-primary: #14171a;
+  --fs-text-secondary: #5a5852;
+  --fs-text-tertiary: #9a9890;
+}

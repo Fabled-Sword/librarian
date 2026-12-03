@@ -1,0 +1,8 @@
+node_modules/
+.svelte-kit/
+# NOTE: build/ is NOT ignored. A placeholder index.html is committed there so
+# `//go:embed all:build` compiles on a fresh checkout before anyone has run a
+# web build. CI overwrites it with the real bundle; git ignores the overwrite
+# via the entries below rather than by ignoring the directory.
+build/_app/
+build/.vite/

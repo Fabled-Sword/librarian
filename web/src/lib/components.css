@@ -1,0 +1,568 @@
+/*
+ * The house component recipes, from the FabledSword design system.
+ *
+ * VERBATIM from the design system's recipes (fs-button, fs-surfaces). Do not
+ * edit them here — a recipe that exists once and gets copied is a recipe that
+ * drifts, and the copy in a `<style>` block is the one nobody finds when the
+ * palette changes. If one of these needs to change, change the recipe.
+ *
+ * Every value is a token, so this sheet has no colours of its own: the design
+ * system moves and these follow.
+ */
+
+/* Buttons — the house recipe. Every value is a token: change the palette in
+ * the design system and these follow. A literal here would be a value stated
+ * outside the system, and nothing would tell you when it drifted.
+ *
+ * The accent is deliberately ABSENT. Action colours are universal across the
+ * family so a Save button looks identical in every app — the accent is
+ * identity, not action, and putting it here would make each app's Save button
+ * a different colour for no reason a user could name.
+ */
+.fs-btn {
+  padding: var(--fs-space-2) var(--fs-space-4); /* 8px 16px */
+  border-radius: var(--fs-radius-md);
+  border: none;
+  font-family: var(--fs-font-body);
+  font-size: var(--fs-size-label);
+  font-weight: var(--fs-weight-medium);
+  line-height: var(--fs-leading-body);
+  background: var(--fs-action-primary);
+  color: var(--fs-text-primary);
+  cursor: pointer;
+  transition:
+    background var(--fs-dur-fast) var(--fs-ease),
+    border-color var(--fs-dur-fast) var(--fs-ease);
+}
+.fs-btn:hover {
+  background: var(--fs-action-primary-hover);
+}
+.fs-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--fs-focus-ring);
+}
+.fs-btn:disabled {
+  opacity: var(--fs-disabled-opacity);
+  cursor: not-allowed;
+}
+
+.fs-btn--secondary {
+  background: var(--fs-action-secondary);
+}
+.fs-btn--secondary:hover {
+  background: var(--fs-action-secondary-hover);
+}
+
+/* Ghost is an OUTLINE, which is why its border colour and the tertiary action
+ * colour are the same token rather than two hexes that happen to match. */
+.fs-btn--ghost {
+  background: transparent;
+  border: var(--fs-border);
+}
+.fs-btn--ghost:hover {
+  border: var(--fs-border-hover);
+  background: var(--fs-surface-hover);
+}
+
+/* Destructive is NOT the error colour. An error is a failure that happened; a
+ * destructive action is one about to happen. Pair with an icon. */
+.fs-btn--destructive {
+  background: var(--fs-action-destructive);
+}
+.fs-btn--destructive:hover {
+  background: var(--fs-action-destructive-hover);
+}
+
+.fs-btn--compact {
+  padding: var(--fs-space-2) var(--fs-space-3);
+} /* 8px 12px */
+.fs-btn--prominent {
+  padding: var(--fs-space-3) var(--fs-space-5);
+} /* 12px 20px */
+
+/* Cards, inputs and code blocks.
+ *
+ * The hierarchy here is carried by SURFACE and a hairline border, not by
+ * shadow — that is the house position, and it is why an .fs-card has no
+ * box-shadow at rest. Reach for --fs-shadow-* only when something genuinely
+ * floats above the page: a dropdown, a popover, a modal.
+ */
+.fs-card {
+  background: var(--fs-surface-raised);
+  border: var(--fs-border);
+  border-radius: var(--fs-radius-lg);
+  padding: var(--fs-space-5); /* 20px */
+}
+/* Featured swaps the BORDER only and keeps the surface. Tinting the background
+ * with the accent as well would make one card shout instead of being marked. */
+.fs-card--featured {
+  border: var(--fs-border-active);
+}
+
+/* Inputs sit DARKER than the page they're on — an inset well rather than a
+ * raised panel. That inversion is what makes a field read as writable. */
+.fs-input {
+  background: var(--fs-surface-page);
+  border: var(--fs-border);
+  border-radius: var(--fs-radius-md);
+  padding: var(--fs-space-2) var(--fs-space-3); /* 8px 12px */
+  color: var(--fs-text-primary);
+  font-family: var(--fs-font-body);
+  font-size: var(--fs-size-body);
+  transition: box-shadow var(--fs-dur-fast) var(--fs-ease);
+}
+/* A search box is an .fs-input like any other: without this, Safari
+ * draws type="search" as its own rounded field and ignores the radius and
+ * padding above. The clear button stays; it is useful. */
+.fs-input[type='search'] {
+  appearance: none;
+}
+.fs-input::placeholder {
+  color: var(--fs-text-tertiary);
+}
+.fs-input:focus {
+  outline: none;
+  box-shadow: var(--fs-focus-ring);
+}
+.fs-input:disabled {
+  opacity: var(--fs-disabled-opacity);
+  cursor: not-allowed;
+}
+
+.fs-code {
+  background: var(--fs-surface-code);
+  border: var(--fs-border);
+  border-radius: var(--fs-radius-md);
+  padding: var(--fs-space-3) var(--fs-space-4); /* 12px 16px */
+  font-family: var(--fs-font-mono);
+  font-size: var(--fs-size-code);
+  line-height: var(--fs-leading-body);
+  overflow-x: auto; /* never widen the page */
+}
+
+/* An inline code span is a pill, not a small block — same radius and tint as
+ * .fs-pill, in the mono face. */
+code.fs-code-inline {
+  background: var(--fs-accent-soft);
+  border-radius: var(--fs-radius-sm);
+  padding: 1px var(--fs-space-1);
+  font-family: var(--fs-font-mono);
+  font-size: var(--fs-size-code);
+}
+
+/*
+ * ---------------------------------------------------------------------------
+ * App-level additions. These are NOT part of the design system; they are the
+ * two things every form in this app needs and that the recipes above do not
+ * cover. Kept here rather than scoped into a component so the login form and
+ * the settings forms cannot drift apart.
+ */
+
+/* A field: label, control, and the message under it when it is wrong. */
+.fs-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fs-space-2);
+}
+.fs-field > label {
+  font-size: var(--fs-size-label);
+  font-weight: var(--fs-weight-medium);
+  color: var(--fs-text-secondary);
+}
+.fs-field > .fs-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* The row of FilterChips under a page's header: which library, where you are
+ * with a book. FilterChips draws one. */
+.fs-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fs-space-2);
+  margin-bottom: var(--fs-space-5);
+}
+
+/* A checkbox and what it says, as one pressable line. --quiet is the small,
+ * secondary kind: a setting's aside, or "Stay signed in" under a form. */
+.fs-check {
+  display: flex;
+  align-items: center;
+  gap: var(--fs-space-2);
+  cursor: pointer;
+}
+.fs-check input {
+  flex: none;
+  margin: 0;
+}
+.fs-check:has(input:disabled) {
+  cursor: default;
+}
+.fs-check--quiet {
+  font-size: var(--fs-size-body-sm);
+  color: var(--fs-text-secondary);
+}
+
+/* The per-field message from a 422. Uses the -fg variant, not --fs-error
+ * itself: the raw semantic colour is a surface/marker value and does not clear
+ * the contrast floor as small text on the page. */
+.fs-field-error {
+  font-size: var(--fs-size-body-sm);
+  color: var(--fs-error-fg);
+}
+
+/* The whole-form banner, for a failure that belongs to no single field —
+ * wrong credentials, or the server being unreachable. */
+.fs-form-error {
+  border: var(--fs-border);
+  border-left: var(--fs-border-mark-width) solid var(--fs-error);
+  border-radius: var(--fs-radius-md);
+  padding: var(--fs-space-3) var(--fs-space-4);
+  font-size: var(--fs-size-body-sm);
+  color: var(--fs-error-fg);
+  background: var(--fs-surface-page);
+}
+
+/* Secondary text: help lines, empty-state prose, the label beside a value.
+ * Global rather than scoped: a text treatment restated per component ends up
+ * several slightly different sizes. */
+.muted {
+  color: var(--fs-text-secondary);
+  font-size: var(--fs-size-body-sm);
+  line-height: var(--fs-leading-body);
+  margin: 0;
+}
+
+/* A line of text in a StatusChip tone: what a scan, a send or a lookup came
+ * to, said in words rather than a chip. After .muted, so "muted fs-tone--error"
+ * is the error colour at muted's size. */
+.fs-tone--ok {
+  color: var(--fs-success-fg);
+}
+.fs-tone--warn {
+  color: var(--fs-warning);
+}
+.fs-tone--error {
+  color: var(--fs-error);
+}
+.fs-tone--neutral {
+  color: var(--fs-text-secondary);
+}
+
+/* The line of facts under a name — format, size, when, a status chip — that
+ * wraps rather than truncating. */
+.fs-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fs-space-1) var(--fs-space-3);
+  margin: 0;
+  font-size: var(--fs-size-body-sm);
+  color: var(--fs-text-secondary);
+}
+
+/* Why something failed, under the thing that failed: a download refused, a
+ * want given up. Small text, so the -fg error colour (the plain one is for
+ * marks and borders). */
+.fs-reason {
+  margin: 0;
+  padding-left: var(--fs-space-2);
+  border-left: var(--fs-border-mark-width) solid var(--fs-error);
+  font-size: var(--fs-size-body-sm);
+  color: var(--fs-error-fg);
+  overflow-wrap: anywhere;
+}
+
+/* What a check found, on the card it is the reason for, in the engine's own
+ * words: the review queue's cards, and the resolved alerts that were those
+ * cards. Accent-bordered rather than red — it is why the card exists, not an
+ * error the reader caused. */
+.fs-finding {
+  margin: 0;
+  padding-left: var(--fs-space-3);
+  border-left: var(--fs-border-mark-width) solid var(--fs-accent);
+  font-size: var(--fs-size-body-sm);
+  line-height: var(--fs-leading-body);
+}
+
+/* Label and value pairs in two columns — a download's From and To. The values
+ * are often paths, so they break anywhere rather than pushing the page wide. */
+.fs-paths {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--fs-space-1) var(--fs-space-3);
+  font-size: var(--fs-size-body-sm);
+}
+.fs-paths dt {
+  color: var(--fs-text-secondary);
+}
+.fs-paths dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A small uppercase label over a group: a series' name over its books, a
+ * group of search results. */
+.fs-eyebrow {
+  margin: 0;
+  font-family: var(--fs-font-display);
+  font-size: var(--fs-size-label);
+  font-weight: var(--fs-weight-medium);
+  letter-spacing: var(--fs-tracking-tiny);
+  text-transform: uppercase;
+  color: var(--fs-text-secondary);
+}
+
+/* A part of a page below its first, ruled off from what is above it — the
+ * book page's files, notes, series and covers. */
+.fs-section {
+  margin-top: var(--fs-space-5);
+  padding-top: var(--fs-space-4);
+  border-top: var(--fs-border);
+}
+
+/* A section's heading: an h2 in the document's outline, at h3's size, because
+ * the page's own h1 is the only large heading on it. */
+.fs-subhead {
+  font-size: var(--fs-size-h3);
+  margin: 0 0 var(--fs-space-3);
+}
+
+/* A cover's frame: the 2:3 trade-book trim, whatever shape the art is, so a
+ * shelf of square audiobook covers and tall ebook jackets reads as one row.
+ * CoverArt draws inside it; position: relative is for a Tick or a flag. */
+.fs-cover-frame {
+  position: relative;
+  display: block;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: var(--fs-radius-sm);
+  background: var(--fs-surface-raised);
+  border: var(--fs-border);
+}
+
+/* A note set aside from what it is about: indented under a rule, in the
+ * quieter text. Not an alert (Notice) and not an error — a remark. */
+.fs-aside {
+  margin: 0;
+  padding-left: var(--fs-space-3);
+  border-left: var(--fs-border-mark-width) solid var(--fs-border-color);
+  color: var(--fs-text-secondary);
+}
+
+/* Text cut to a number of lines with an ellipsis: --lines, two by default. */
+.fs-clamp {
+  display: -webkit-box;
+  line-clamp: var(--lines, 2);
+  -webkit-line-clamp: var(--lines, 2);
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Books as tiles across the page, as many columns as fit. auto-fill, not
+ * auto-fit: with auto-fit a single book stretches the full width. */
+.fs-tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--fs-layout-tile), 1fr));
+  gap: var(--fs-space-5) var(--fs-space-4);
+}
+
+/* ---------------------------------------------------------------------------
+ * List rows.
+ *
+ * One copy of the layout, so every list in the app has the same spacing and a
+ * change to it lands everywhere at once.
+ */
+.fs-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--fs-space-3);
+}
+/* Rows that sit closer: candidates, ledger lines. */
+.fs-list--tight {
+  gap: var(--fs-space-2);
+}
+
+/* The common shape of a row: what it is on the left, what you can do to it on
+   the right, wrapping rather than truncating on a narrow screen. */
+.fs-list-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--fs-space-4);
+  flex-wrap: wrap;
+}
+
+.fs-name {
+  font-weight: var(--fs-weight-medium);
+}
+
+/* The left of a row: its name over the lines about it. min-width: 0 lets a
+   long name wrap inside the row instead of pushing its actions off the edge. */
+.fs-list-what {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fs-space-1);
+  min-width: 0;
+}
+
+/* ---------------------------------------------------------------------------
+ * Stacks: a column of blocks a set step apart, such as a settings card's
+ * heading, its prose, its form and its list. The step is --fs-space-3; the
+ * modifiers name the other steps of the spacing scale.
+ */
+.fs-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fs-space-3);
+}
+.fs-stack--1 {
+  gap: var(--fs-space-1);
+}
+.fs-stack--2 {
+  gap: var(--fs-space-2);
+}
+.fs-stack--4 {
+  gap: var(--fs-space-4);
+}
+
+/* A row of controls — buttons beside a field, or the actions on a list row. */
+.fs-actions {
+  display: flex;
+  gap: var(--fs-space-2);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* THE DEAL. A list's cards rise in a beat after the one above, so a page arrives
+   as a hand being dealt rather than a wall appearing. Every list of cards or
+   rows takes it: put .fs-deal on the item and --beat from beat() in
+   $lib/stagger. */
+.fs-deal {
+  animation: fs-rise var(--fs-dur-slow) var(--fs-ease) both;
+  animation-delay: calc(var(--beat, 0) * 45ms);
+}
+@keyframes fs-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* The shape of a card while its list loads: bars in the card's own layout,
+   breathing, so the page has its outline before it has its words. */
+.fs-ghost {
+  display: block;
+  height: 0.8rem;
+  border-radius: var(--fs-radius-sm);
+  background: var(--fs-border-color);
+  opacity: 0.5;
+  animation: fs-breathe var(--fs-dur-loop) var(--fs-ease) infinite alternate;
+  animation-delay: calc(var(--beat, 0) * 120ms);
+}
+@keyframes fs-breathe {
+  to {
+    opacity: 0.2;
+  }
+}
+
+/* Something at work: a scan running, a provider pass looking books up.
+   The accent marks work in progress and nothing else there — identity, not
+   action. */
+.fs-working {
+  color: var(--fs-accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fs-working {
+    animation: fs-pulse var(--fs-dur-loop) var(--fs-ease) infinite;
+  }
+}
+@keyframes fs-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fs-deal,
+  .fs-ghost {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Headings, the lede, the way back, and text for a screen reader only.
+ *
+ * One copy of each, so every page's headings share one size, one weight and
+ * one prose width.
+ *
+ * The headings are element rules on purpose. Tailwind's preflight resets every
+ * heading to inherit, so without these a heading nobody styled rendered as body
+ * text (/account's did). A scoped rule in a component still wins over these,
+ * so a heading that means to differ (a card's h2 set at h3 size) says so where
+ * it differs, and nothing else needs restating.
+ *
+ * Sizes and faces are the design system's: display face for h1 and h2, body
+ * face for h3, medium weight throughout.
+ */
+h1,
+h2,
+h3 {
+  font-weight: var(--fs-weight-medium);
+  line-height: var(--fs-leading-heading);
+  margin: 0;
+}
+h1,
+h2 {
+  font-family: var(--fs-font-display);
+}
+h1 {
+  font-size: var(--fs-size-h1);
+}
+h2 {
+  font-size: var(--fs-size-h2);
+}
+h3 {
+  font-family: var(--fs-font-body);
+  font-size: var(--fs-size-h3);
+}
+
+/* What a page or a section is for, in a sentence or two, set to the prose
+   measure so it never runs the full width of a wide screen. */
+.fs-lede {
+  color: var(--fs-text-secondary);
+  line-height: var(--fs-leading-body);
+  max-width: var(--fs-layout-prose);
+  margin: 0;
+}
+
+/* The link up to the page this one sits under: "← Library", "← Review". */
+.fs-back {
+  font-size: var(--fs-size-body-sm);
+  color: var(--fs-text-secondary);
+  text-decoration: none;
+}
+.fs-back:hover {
+  color: var(--fs-text-primary);
+}
+
+/* Present for a screen reader, absent on screen: the label a sighted reader
+   gets from a cover or an icon. */
+.fs-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}

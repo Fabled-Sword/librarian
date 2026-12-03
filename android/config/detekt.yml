@@ -1,0 +1,16 @@
+# Overrides on top of detekt's defaults (buildUponDefaultConfig = true in
+# :app's detekt {} block).
+
+naming:
+  # Composables are PascalCase by convention.
+  FunctionNaming:
+    ignoreAnnotated:
+      - "Composable"
+
+complexity:
+  # Room types grow one method per query or entity; the rule still applies
+  # everywhere else.
+  TooManyFunctions:
+    ignoreAnnotated:
+      - "Dao"
+      - "Database"
