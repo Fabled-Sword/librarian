@@ -185,33 +185,40 @@ func (s *Service) ForwardingOf(r *http.Request) Forwarding {
 	}
 }
 
-// clientAddr is the client by a hop count: the hops-th X-Forwarded-For entry
-// from the right. When the chain is shorter than the count it is the nearest
-// proxy's entry, the one a count of one reads. With no hops trusted, no chain,
-// or no address where it looks, it is the peer.
+// clientAddr is the client by a hop count: the trusted X-Forwarded-For entry
+// (trustedEntry). With no hops trusted, no chain, or no address where it
+// looks, it is the peer.
 //
-// Never the left-most entry: that is exactly the part a client writes.
+// Never the left-most entry of a long chain: that is exactly the part a
+// client writes.
 func clientAddr(r *http.Request, hops int) string {
-	if hops <= 0 {
-		return peerAddr(r)
-	}
-	chain := xffChain(r)
-	if len(chain) == 0 {
-		return peerAddr(r)
-	}
-	at := hops - 1
-	if len(chain) < hops {
-		// A shorter road than the count: the operator's own LAN reaches
-		// Traefik directly while the internet comes through Cloudflare, so
-		// one setting has to serve both (PX.8). The nearest proxy's
-		// entry is what a count of one believes, so believing it here
-		// trusts nothing more; anything left of it may be the client's own.
-		at = 0
-	}
-	if addr, ok := parseForwarded(chain[at]); ok {
+	if addr, ok := parseForwarded(trustedEntry(xffChain(r), hops)); ok {
 		return addr
 	}
 	return peerAddr(r)
+}
+
+// trustedEntry is the entry of a forwarding header, chain RIGHT TO LEFT, that
+// a hop count believes: the hops-th from the right. When the chain is shorter
+// than the count it is the leftmost entry, the one the first proxy wrote.
+// "" with no hops trusted or no chain. X-Forwarded-For and X-Forwarded-Proto
+// are read by this one rule, so one setting decides both the client's address
+// and its scheme.
+func trustedEntry(chain []string, hops int) string {
+	if hops <= 0 || len(chain) == 0 {
+		return ""
+	}
+	if len(chain) < hops {
+		// A shorter road than the count: the operator's own LAN reaches
+		// Traefik directly while the internet comes through Cloudflare, so
+		// one setting has to serve both (PX.8). The first proxy drops a
+		// forwarding header a client sends itself (Traefik does by
+		// default), so every entry here is a proxy's, and the leftmost is
+		// what the first one saw: the client. Reading a nearer entry would
+		// give every visitor on that road the same proxy address.
+		return chain[len(chain)-1]
+	}
+	return chain[hops-1]
 }
 
 // RequestOrigin is the scheme and host the client reached this server by, as
@@ -230,16 +237,15 @@ func (s *Service) RequestOrigin(r *http.Request) string {
 }
 
 // viaHTTPS is TLS on this connection, or a trusted proxy's word that the
-// client's connection was. With no hops trusted, X-Forwarded-Proto is anyone's
-// header and is not read.
+// client's connection was: the X-Forwarded-Proto entry the hop count points
+// at, as clientAddr reads X-Forwarded-For. Behind Cloudflare and Traefik that
+// is Cloudflare's "https", not the "http" Traefik appends for the hop between
+// them. With no hops trusted, the header is anyone's and is not read.
 func viaHTTPS(r *http.Request, hops int) bool {
 	if r.TLS != nil {
 		return true
 	}
-	if hops <= 0 {
-		return false
-	}
-	return strings.EqualFold(lastValue(r, "X-Forwarded-Proto"), "https")
+	return strings.EqualFold(trustedEntry(headerChain(r, "X-Forwarded-Proto"), hops), "https")
 }
 
 // publicHost is the name the client used: a trusted proxy's
@@ -253,12 +259,16 @@ func publicHost(r *http.Request, hops int) string {
 	return r.Host
 }
 
-// xffChain is every X-Forwarded-For entry, RIGHT TO LEFT, across however many
-// of the header there are. Merged in the order received, as RFC 7230 does, so
-// a client cannot choose which copy is read by sending two.
-func xffChain(r *http.Request) []string {
+// xffChain is every X-Forwarded-For entry, RIGHT TO LEFT.
+func xffChain(r *http.Request) []string { return headerChain(r, "X-Forwarded-For") }
+
+// headerChain is every entry of a comma-separated forwarding header, RIGHT TO
+// LEFT, across however many copies of it there are. Merged in the order
+// received, as RFC 7230 does, so a client cannot choose which copy is read by
+// sending two.
+func headerChain(r *http.Request, name string) []string {
 	var out []string
-	headers := r.Header.Values("X-Forwarded-For")
+	headers := r.Header.Values(name)
 	for i := len(headers) - 1; i >= 0; i-- {
 		parts := strings.Split(headers[i], ",")
 		for j := len(parts) - 1; j >= 0; j-- {

@@ -672,11 +672,7 @@ func (s *service) handleGetBook(w http.ResponseWriter, r *http.Request) {
 	// edition that has no grouping yet, which is not an error.
 	if g, err := s.q.GetGroupingForEdition(r.Context(), row.Edition.ID); err == nil {
 		out.Status = g.Status
-		if g.Confidence.Valid {
-			if f, err := g.Confidence.Float64Value(); err == nil {
-				out.Confidence = f.Float64
-			}
-		}
+		out.Confidence = db.Float(g.Confidence)
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		s.logger.Warn("api: grouping for edition", "edition", db.UUIDString(id), "err", err)
 	}
@@ -788,7 +784,7 @@ func (s *service) handleListFiles(w http.ResponseWriter, r *http.Request) {
 			SizeBytes: row.MediaFile.SizeBytes,
 			Codec:     pointer.Val(row.MediaFile.Codec),
 		}
-		f.DurationSeconds = numeric(row.MediaFile.DurationSeconds)
+		f.DurationSeconds = db.Float(row.MediaFile.DurationSeconds)
 		out = append(out, f)
 	}
 	httpx.WritePage(w, out, "")

@@ -26,7 +26,7 @@
 	const face = $derived(initials(author.name));
 </script>
 
-<article class="card">
+<article class="card fs-stack fs-stack--2">
 	<div class="frame">
 		<a class="well" href={to}>
 			{#if author.portrait}
@@ -45,9 +45,6 @@
 
 <style>
 	.card {
-		display: flex;
-		flex-direction: column;
-		gap: var(--fs-space-2);
 		min-width: 0;
 	}
 	.frame {

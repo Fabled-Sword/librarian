@@ -118,7 +118,7 @@ func (s *service) handleGetSeries(w http.ResponseWriter, r *http.Request) {
 		}
 		b := bookFrom(row.Edition, row.DisplayTitle)
 		b.Finished = row.ReadingState == "finished"
-		b.ProgressPct = numeric(row.ProgressPct)
+		b.ProgressPct = db.Float(row.ProgressPct)
 		copies = append(copies, b)
 		owner = append(owner, last)
 		v := &page.Volumes[last]

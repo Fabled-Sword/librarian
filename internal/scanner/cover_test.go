@@ -27,7 +27,7 @@ func id3File(t *testing.T, frames ...[]byte) string {
 	// Something after the tag, so the file is not all header.
 	out := append(id3v2Block(body, false), bytes.Repeat([]byte{0xFF}, 64)...)
 
-	path := fileOf(t, "track.mp3", out)
+	path := writeTemp(t, "track.mp3", out)
 	return path
 }
 
@@ -127,7 +127,7 @@ func TestMP4Cover(t *testing.T) {
 	meta := atom("meta", append([]byte{0, 0, 0, 0}, ilst...))
 	moov := atom("moov", atom("udta", meta))
 
-	path := fileOf(t, "book.m4b", moov)
+	path := writeTemp(t, "book.m4b", moov)
 
 	got := coverOf(t, path)
 	if !bytes.Equal(got, jpegish) {
@@ -137,22 +137,11 @@ func TestMP4Cover(t *testing.T) {
 
 func TestMP4WithNoCover(t *testing.T) {
 	moov := atom("moov", atom("udta", atom("meta", []byte{0, 0, 0, 0})))
-	path := fileOf(t, "book.m4b", moov)
+	path := writeTemp(t, "book.m4b", moov)
 	got := coverOf(t, path)
 	if got != nil {
 		t.Errorf("got %d bytes, want nothing", len(got))
 	}
-}
-
-// fileOf writes data to a file called name in a fresh directory, and says
-// where.
-func fileOf(t *testing.T, name string, data []byte) string {
-	t.Helper()
-	path := filepath.Join(t.TempDir(), name)
-	if err := os.WriteFile(path, data, 0o600); err != nil {
-		t.Fatalf("write %s: %v", name, err)
-	}
-	return path
 }
 
 // coverOf is the picture EmbeddedCover finds in the file at path, failing the
@@ -195,7 +184,7 @@ func TestFLACCover(t *testing.T) {
 	out.Write([]byte{byte(len(body) >> 16), byte(len(body) >> 8), byte(len(body))})
 	out.Write(body)
 
-	path := fileOf(t, "track.flac", out.Bytes())
+	path := writeTemp(t, "track.flac", out.Bytes())
 
 	got := coverOf(t, path)
 	if !bytes.Equal(got, jpegish) {
@@ -215,7 +204,7 @@ func TestFLACTruncatedPictureIsNotFatal(t *testing.T) {
 	out.Write([]byte{byte(len(body) >> 16), byte(len(body) >> 8), byte(len(body))})
 	out.Write(body)
 
-	path := fileOf(t, "track.flac", out.Bytes())
+	path := writeTemp(t, "track.flac", out.Bytes())
 	got := coverOf(t, path)
 	if got != nil {
 		t.Errorf("a truncated block should yield nothing, got %d bytes", len(got))

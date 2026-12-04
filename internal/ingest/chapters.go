@@ -77,13 +77,13 @@ func (in *Ingester) chapters(ctx context.Context, d scanner.DirectoryScan, a gro
 	for i, c := range specs {
 		var end pgtype.Numeric
 		if c.End > 0 {
-			end = numeric(c.End, 3)
+			end = db.Numeric(c.End, 3)
 		}
 		if _, err := in.Q.InsertChapter(ctx, dbq.InsertChapterParams{
 			EditionID:    editionID,
 			Ordinal:      int32(i),
 			Title:        c.Title,
-			StartSeconds: numeric(c.Start, 3),
+			StartSeconds: db.Numeric(c.Start, 3),
 			EndSeconds:   end,
 		}); err != nil {
 			in.log().Error("ingest: could not write a chapter",

@@ -33,7 +33,7 @@ func TestAnNFOIsReadAsASidecar(t *testing.T) {
 		sc.Publisher != "Macmillan Audio" || strings.Join(sc.Series, ",") != "Tarzan #1" {
 		t.Errorf("sidecar = %+v", sc)
 	}
-	want := "Widely acclaimed for his work completing Walter Scott's Waverley Novels saga, Edgar Rice Burroughs now begins a grand cycle.\n\nBarsoom is a dying world."
+	want := "Widely acclaimed for his work completing Walter Scott’s Waverley Novels saga, Edgar Rice Burroughs now begins a grand cycle.\n\nBarsoom is a dying world."
 	if sc.Description != want {
 		t.Errorf("description = %q", sc.Description)
 	}

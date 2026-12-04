@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/Fabled-Sword/librarian/internal/db"
 	"github.com/Fabled-Sword/librarian/internal/httpx"
 	"github.com/Fabled-Sword/librarian/internal/providers"
 )
@@ -63,6 +64,8 @@ func (s *service) handleMyHardcoverGoals(w http.ResponseWriter, r *http.Request)
 	token, err := s.q.GetHardcoverAccountToken(r.Context(), user.ID)
 	if err == nil && s.hcTokens != nil {
 		token, err = s.hcTokens.For(r.Context(), user.ID)
+	} else if err == nil {
+		token, _, err = s.keys.OpenHardcover(db.UUIDString(user.ID), token, "")
 	}
 	var goals []providers.HardcoverGoal
 	if err == nil {

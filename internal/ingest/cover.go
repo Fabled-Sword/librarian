@@ -12,6 +12,7 @@ import (
 	"github.com/Fabled-Sword/librarian/internal/assets"
 	"github.com/Fabled-Sword/librarian/internal/db"
 	"github.com/Fabled-Sword/librarian/internal/db/dbq"
+	"github.com/Fabled-Sword/librarian/internal/pointer"
 	"github.com/Fabled-Sword/librarian/internal/scanner"
 )
 
@@ -88,7 +89,7 @@ func (in *Ingester) covers(ctx context.Context, d scanner.DirectoryScan, edition
 			FieldName:  "cover",
 			SourceKind: "filetag",
 			SourceRef:  fc.source,
-			Value:      strPtr(db.UUIDString(asset.ID)),
+			Value:      pointer.NonZero(db.UUIDString(asset.ID)),
 		}); err != nil {
 			in.log().Error("ingest: could not offer a cover candidate",
 				"dir", d.Dir, "image", fc.source, "err", err)
@@ -132,7 +133,7 @@ func (in *Ingester) covers(ctx context.Context, d scanner.DirectoryScan, edition
 		EntityID:   editionID,
 		FieldName:  "cover",
 		SourceKind: "filetag",
-		SourceRef:  strPtr(winnerSource),
+		SourceRef:  pointer.NonZero(winnerSource),
 		Locked:     false,
 	}); err != nil {
 		in.log().Error("ingest: cover set but provenance not recorded", "dir", d.Dir, "err", err)

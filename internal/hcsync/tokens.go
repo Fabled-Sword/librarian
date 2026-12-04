@@ -10,8 +10,10 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/Fabled-Sword/librarian/internal/db"
 	"github.com/Fabled-Sword/librarian/internal/db/dbq"
 	"github.com/Fabled-Sword/librarian/internal/providers"
+	"github.com/Fabled-Sword/librarian/internal/secret"
 )
 
 // TOKENS.
@@ -28,7 +30,9 @@ import (
 //     "check again" and the sender can never refresh the same reader at once;
 //   - the new pair is stored before the new access token is handed to anyone,
 //     and only if the refresh token spent is still the stored one — if it is
-//     not, someone else already refreshed, and theirs is used.
+//     not, someone else already refreshed, and theirs is used. The pair is
+//     stored sealed (Keys), and that check compares the stored, sealed
+//     value as it was read, so sealing does not change what it compares.
 //
 // A pasted personal token has no refresh token and is handed out as it is.
 
@@ -58,6 +62,8 @@ type Tokens struct {
 	ClientID func(ctx context.Context) string
 	Now      func() time.Time
 	Logger   *slog.Logger
+	// Keys opens the stored token pair and seals a refreshed one.
+	Keys secret.Keys
 
 	mu sync.Mutex
 }
@@ -75,13 +81,23 @@ func (t *Tokens) For(ctx context.Context, user pgtype.UUID) (string, error) {
 	if row.State == "relink" {
 		return "", fmt.Errorf("%w: waiting for the reader to sign in again", providers.ErrHardcoverRefused)
 	}
+	access, refresh, err := t.Keys.OpenHardcover(db.UUIDString(user), row.AccessToken, row.RefreshToken)
+	if errors.Is(err, secret.ErrUnreadable) {
+		// Sealed under a key this server no longer has: only signing in again
+		// gives it a token it can read.
+		t.relink(ctx, user, "This server can no longer read your Hardcover sign-in. Connect again to carry on.")
+		return "", fmt.Errorf("%w: %w", providers.ErrHardcoverRefused, err)
+	}
+	if err != nil {
+		return "", err
+	}
 	now := time.Now()
 	if t.Now != nil {
 		now = t.Now()
 	}
-	if row.Method != "device" || row.RefreshToken == "" ||
+	if row.Method != "device" || refresh == "" ||
 		(row.ExpiresAt.Valid && row.ExpiresAt.Time.After(now.Add(refreshAhead))) {
-		return row.AccessToken, nil
+		return access, nil
 	}
 	clientID := ""
 	if t.ClientID != nil {
@@ -92,34 +108,35 @@ func (t *Tokens) For(ctx context.Context, user pgtype.UUID) (string, error) {
 		// The app's id was removed from settings. The token works until it
 		// expires; after that the reader signs in again.
 		if stillGood {
-			return row.AccessToken, nil
+			return access, nil
 		}
 		return "", fmt.Errorf("%w: expired, and no Hardcover app is set to renew it", providers.ErrHardcoverRefused)
 	}
 
-	fresh, err := t.HC.HardcoverRefresh(ctx, clientID, row.RefreshToken)
+	fresh, err := t.HC.HardcoverRefresh(ctx, clientID, refresh)
 	switch {
 	case errors.Is(err, providers.ErrHardcoverRefused):
-		if mErr := t.Q.MarkHardcoverAccountRelink(ctx, dbq.MarkHardcoverAccountRelinkParams{
-			UserID:  user,
-			Problem: "Hardcover no longer accepts this sign-in. Connect again to carry on.",
-		}); mErr != nil {
-			t.log().Warn("hcsync: could not mark an account for signing in again", "error", mErr)
-		}
+		t.relink(ctx, user, "Hardcover no longer accepts this sign-in. Connect again to carry on.")
 		return "", err
 	case err != nil:
 		// Hardcover did not answer. The old token carries on while it lasts.
 		if stillGood {
-			return row.AccessToken, nil
+			return access, nil
 		}
 		return "", err
 	}
 
-	n, err := t.Q.StoreRefreshedHardcoverTokens(ctx, dbq.StoreRefreshedHardcoverTokensParams{
-		UserID: user, AccessToken: fresh.AccessToken, RefreshToken: fresh.RefreshToken,
-		ExpiresAt:         pgtype.Timestamptz{Time: now.Add(fresh.ExpiresIn), Valid: true},
-		SpentRefreshToken: row.RefreshToken, Scope: fresh.Scope,
-	})
+	sealedAccess, sealedRefresh, err := t.Keys.SealHardcover(db.UUIDString(user), fresh.AccessToken, fresh.RefreshToken)
+	var n int64
+	if err == nil {
+		n, err = t.Q.StoreRefreshedHardcoverTokens(ctx, dbq.StoreRefreshedHardcoverTokensParams{
+			UserID: user, AccessToken: sealedAccess, RefreshToken: sealedRefresh,
+			ExpiresAt: pgtype.Timestamptz{Time: now.Add(fresh.ExpiresIn), Valid: true},
+			// The stored value as it was read: still there unless someone
+			// else refreshed first.
+			SpentRefreshToken: row.RefreshToken, Scope: fresh.Scope,
+		})
+	}
 	if err != nil {
 		// The refresh token we spent is gone and the new one was not kept:
 		// this reader will have to sign in again. Said loudly, because it is
@@ -133,9 +150,20 @@ func (t *Tokens) For(ctx context.Context, user pgtype.UUID) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		return again.AccessToken, nil
+		theirs, _, err := t.Keys.OpenHardcover(db.UUIDString(user), again.AccessToken, again.RefreshToken)
+		return theirs, err
 	}
 	return fresh.AccessToken, nil
+}
+
+// relink marks the reader's account as needing them to sign in again, with
+// the reason they are shown.
+func (t *Tokens) relink(ctx context.Context, user pgtype.UUID, problem string) {
+	if err := t.Q.MarkHardcoverAccountRelink(ctx, dbq.MarkHardcoverAccountRelinkParams{
+		UserID: user, Problem: problem,
+	}); err != nil {
+		t.log().Warn("hcsync: could not mark an account for signing in again", "error", err)
+	}
 }
 
 func (t *Tokens) log() *slog.Logger {

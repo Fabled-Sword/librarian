@@ -149,17 +149,6 @@ type reviewTotals struct {
 	All int64 `json:"all"`
 }
 
-func numeric(n pgtype.Numeric) float64 {
-	if !n.Valid {
-		return 0
-	}
-	f, err := n.Float64Value()
-	if err != nil || !f.Valid {
-		return 0
-	}
-	return f.Float64
-}
-
 // rawJSON passes a jsonb column straight through.
 //
 // Empty and `null` both become nothing rather than the literal "null", which a
@@ -263,7 +252,7 @@ func (s *service) handleReviewQueue(w http.ResponseWriter, r *http.Request) {
 			Title:      title,
 			Format:     g.Edition.Format,
 			Status:     g.BookGrouping.Status,
-			Confidence: numeric(g.BookGrouping.Confidence),
+			Confidence: db.Float(g.BookGrouping.Confidence),
 			Signals:    rawJSON(g.BookGrouping.Signals),
 		})
 	}
@@ -281,7 +270,7 @@ func (s *service) handleReviewQueue(w http.ResponseWriter, r *http.Request) {
 		out.Pairs = append(out.Pairs, reviewPair{
 			ID:         db.UUIDString(p.GroupingReconciliation.ID),
 			Proposed:   p.GroupingReconciliation.Proposed,
-			Confidence: numeric(p.GroupingReconciliation.Confidence),
+			Confidence: db.Float(p.GroupingReconciliation.Confidence),
 			Left: reviewSide{
 				GroupingID:  db.UUIDString(p.GroupingReconciliation.LeftID),
 				EditionID:   db.UUIDString(p.LeftEditionID),
@@ -472,7 +461,7 @@ func (s *service) handleGroupingFiles(w http.ResponseWriter, r *http.Request) {
 			Ordinal:   m.Ordinal,
 			Role:      m.Role,
 			SizeBytes: m.MediaFile.SizeBytes,
-			Duration:  numeric(m.MediaFile.DurationSeconds),
+			Duration:  db.Float(m.MediaFile.DurationSeconds),
 			Stated:    statedAbout(m.MediaFile.CurrentPath),
 		}
 		if m.MediaFile.Codec != nil {
@@ -569,7 +558,7 @@ func (s *service) handleResolveGrouping(w http.ResponseWriter, r *http.Request) 
 		LibraryID:  db.UUIDString(row.Edition.LibraryID),
 		Format:     row.Edition.Format,
 		Status:     updated.Status,
-		Confidence: numeric(updated.Confidence),
+		Confidence: db.Float(updated.Confidence),
 		Signals:    rawJSON(updated.Signals),
 	})
 }

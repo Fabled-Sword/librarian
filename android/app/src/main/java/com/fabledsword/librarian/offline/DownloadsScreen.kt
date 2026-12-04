@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -32,7 +31,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fabledsword.librarian.api.BookDetail
 import com.fabledsword.librarian.library.Empty
 import com.fabledsword.librarian.library.ListRow
+import com.fabledsword.librarian.library.SectionTitle
 import com.fabledsword.librarian.library.TopLine
+import com.fabledsword.librarian.ui.RowValue
+import com.fabledsword.librarian.ui.Section
+import com.fabledsword.librarian.ui.SettingRow
 import com.fabledsword.librarian.ui.joinNames
 import com.fabledsword.librarian.ui.uniqueItems
 import kotlinx.coroutines.launch
@@ -54,8 +57,13 @@ fun DownloadsScreen(
     Column {
         TopLine(title = "Downloads", back = back)
         LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            item { Space(model.usedBytes(), cap, model::setCap) }
-            item { KeepWhatImOn(mode, model::setKeepMode) }
+            item {
+                Section("On this phone") {
+                    Space(model.usedBytes(), cap, model::setCap)
+                    KeepWhatImOn(mode, model::setKeepMode)
+                }
+            }
+            item { SectionTitle("Kept") }
             if (books.isEmpty()) {
                 item { Empty("Nothing kept yet. A book you play or open is kept here while you're on it.") }
             }
@@ -87,45 +95,55 @@ private fun KeepWhatImOn(
     mode: KeepMode,
     choose: (KeepMode) -> Unit,
 ) {
-    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Keep what I'm on", style = MaterialTheme.typography.titleSmall)
-        Text(
-            if (mode == KeepMode.Off) {
-                "Books are kept only when you download them."
-            } else {
-                "A book you play or open is kept whole, so it carries on without a connection; starting one " +
-                    "on mobile data keeps it too. Near the end of a book, the next in its series is kept " +
-                    if (mode == KeepMode.Always) "on any connection." else "on Wi-Fi."
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(KeepMode.entries) { choice ->
-                FilterChip(selected = choice == mode, onClick = { choose(choice) }, label = { Text(choice.label) })
-            }
-        }
+    Column {
+        SettingRow("Keep what I'm on", summary = keepWords(mode))
+        Choices(KeepMode.entries, mode, { it.label }, choose)
     }
 }
 
+/** What a keep mode does, as its row says it. */
+private fun keepWords(mode: KeepMode): String =
+    when (mode) {
+        KeepMode.Off -> "Only books you download"
+        KeepMode.WifiOnly -> "What you play or open; the next in its series on Wi-Fi"
+        KeepMode.Always -> "What you play or open, and the next in its series"
+    }
+
+/**
+ * How much downloads may take. When a book needs more, books kept while the
+ * reader was on them go first, then finished ones, then the ones opened
+ * longest ago; a download of the reader's own asks before it pushes anything out.
+ */
 @Composable
 private fun Space(
     used: Long,
     capGb: Int,
     choose: (Int) -> Unit,
 ) {
-    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            "Using ${sizeWords(used)} of $capGb GB. When a book needs more, books kept while you were on " +
-                "them go first, then finished ones, then the ones opened longest ago. A download of yours " +
-                "asks before it pushes anything out.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+    Column {
+        SettingRow(
+            "Space for downloads",
+            summary = "Books kept while you're on them go first",
+            trailing = { RowValue("${sizeWords(used)} of $capGb GB") },
         )
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(OfflinePrefs.CAPS_GB) { gb ->
-                FilterChip(selected = gb == capGb, onClick = { choose(gb) }, label = { Text("$gb GB") })
-            }
+        Choices(OfflinePrefs.CAPS_GB, capGb, { "$it GB" }, choose)
+    }
+}
+
+/** A row's choices, under it, as chips: the one in use is selected. */
+@Composable
+private fun <T> Choices(
+    choices: List<T>,
+    chosen: T,
+    label: (T) -> String,
+    choose: (T) -> Unit,
+) {
+    LazyRow(
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(choices) { choice ->
+            FilterChip(selected = choice == chosen, onClick = { choose(choice) }, label = { Text(label(choice)) })
         }
     }
 }

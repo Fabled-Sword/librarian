@@ -38,7 +38,7 @@
 	const meta = $derived(releaseYear(book) || (book.has_audio ? 'Audiobook' : 'Book'));
 </script>
 
-<article class="card" class:missing={absent !== ''}>
+<article class="card fs-stack fs-stack--2" class:missing={absent !== ''}>
 	<div class="frame">
 		{#if href}
 			<a class="well fs-cover-frame" {href} aria-label={book.title}>{@render art()}</a>
@@ -102,9 +102,6 @@
 
 <style>
 	.card {
-		display: flex;
-		flex-direction: column;
-		gap: var(--fs-space-2);
 		min-width: 0;
 	}
 	.frame {

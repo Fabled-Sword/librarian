@@ -252,7 +252,7 @@
 		{#if searchError}
 			<p class="fs-form-error" role="alert">{searchError}</p>
 		{:else if searching}
-			<p class="muted small">Searching…</p>
+			<p class="muted">Searching…</p>
 		{:else if query.trim() !== '' && hits.length === 0}
 			<EmptyState compact>No other author matches that.</EmptyState>
 		{/if}
@@ -262,7 +262,7 @@
 				{#each hits as hit (hit.id)}
 					<li>
 						<span class="hit-name">{hit.name}</span>
-						<span class="muted small hit-sort">{hit.sort_name}</span>
+						<span class="muted hit-sort">{hit.sort_name}</span>
 						<button class="fs-btn fs-btn--ghost small-btn" onclick={() => (chosen = hit)}>
 							Choose
 						</button>
@@ -325,12 +325,6 @@
 	}
 	h2 {
 		font-size: var(--fs-size-h3);
-	}
-	.muted {
-		color: var(--fs-text-secondary);
-	}
-	.small {
-		font-size: var(--fs-size-body-sm);
 	}
 	.blurb {
 		margin: var(--fs-space-1) 0 var(--fs-space-4);

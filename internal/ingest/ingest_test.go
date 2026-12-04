@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/Fabled-Sword/librarian/internal/db"
 	"github.com/Fabled-Sword/librarian/internal/db/dbq"
 	"github.com/Fabled-Sword/librarian/internal/grouping"
 	"github.com/Fabled-Sword/librarian/internal/scanner"
@@ -1028,26 +1029,6 @@ func TestReconcileRecordsAutoDecisionsToo(t *testing.T) {
 	}
 	if len(q.withdrawn) != 0 {
 		t.Errorf("withdrew a pair of one grouping with itself")
-	}
-}
-
-func TestFormatFloat(t *testing.T) {
-	cases := []struct {
-		in     float64
-		places int
-		want   string
-	}{
-		{1, 4, "1.0000"},
-		{0.8, 4, "0.8000"},
-		{0.6666666, 4, "0.6667"},
-		{3600.5, 3, "3600.500"},
-		{0, 4, "0.0000"},
-		{0.99999, 4, "1.0000"}, // carries into the whole part
-	}
-	for _, c := range cases {
-		if got := formatFloat(c.in, c.places); got != c.want {
-			t.Errorf("formatFloat(%v, %d) = %q, want %q", c.in, c.places, got, c.want)
-		}
 	}
 }
 
@@ -2734,7 +2715,7 @@ func TestAConfirmedBookWhoseFilesAreUnchangedStaysConfirmed(t *testing.T) {
 				}
 				q.existing[f.ContentHash] = dbq.BookGrouping{
 					ID: first.GroupingID, EditionID: first.EditionID, Status: c.status,
-					Confidence: numeric(0.95, 4), Signals: stored, DecidedBy: "auto",
+					Confidence: db.Numeric(0.95, 4), Signals: stored, DecidedBy: "auto",
 				}
 			}
 			// What the naming signal says once filing has renamed one member.

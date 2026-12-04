@@ -1,7 +1,6 @@
 package com.fabledsword.librarian.update
 
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -56,9 +55,6 @@ private fun UpdateSheet(
     dismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = dismiss) {
-        AppVersion(
-            model,
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-        )
+        AppVersion(model, Modifier.navigationBarsPadding().padding(bottom = 16.dp))
     }
 }

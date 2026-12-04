@@ -40,6 +40,7 @@ import (
 	"github.com/Fabled-Sword/librarian/internal/db/dbq"
 	"github.com/Fabled-Sword/librarian/internal/grouping"
 	"github.com/Fabled-Sword/librarian/internal/ingest"
+	"github.com/Fabled-Sword/librarian/internal/pointer"
 	"github.com/Fabled-Sword/librarian/internal/sidecar"
 )
 
@@ -478,10 +479,7 @@ func role(r string) string {
 
 // text is a nullable text column's value: "" is NULL.
 func text(s string) *string {
-	if s = strings.TrimSpace(s); s == "" {
-		return nil
-	}
-	return &s
+	return pointer.NonZero(strings.TrimSpace(s))
 }
 
 // date parses the sidecar's YYYY-MM-DD; anything else is no date.

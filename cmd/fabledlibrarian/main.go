@@ -33,6 +33,7 @@ import (
 	"github.com/Fabled-Sword/librarian/internal/hcsync"
 	"github.com/Fabled-Sword/librarian/internal/providers"
 	"github.com/Fabled-Sword/librarian/internal/scan"
+	"github.com/Fabled-Sword/librarian/internal/secret"
 	"github.com/Fabled-Sword/librarian/internal/server"
 	"github.com/Fabled-Sword/librarian/internal/settings"
 	"github.com/Fabled-Sword/librarian/internal/tidy"
@@ -97,7 +98,32 @@ func run() error {
 	}
 	defer pool.Close()
 
-	settingsStore := settings.New(dbq.New(pool), logger)
+	// The credentials Librarian holds for other services are stored sealed,
+	// under a key kept in the data directory rather than in the database. A
+	// key that cannot be read or made is said loudly and the server still
+	// starts: the library is served, and only those credentials stop working
+	// until it is fixed.
+	master, err := secret.LoadKey(cfg.DataDir)
+	if err != nil {
+		logger.Error("no secret key: Hardcover sign-ins, provider API keys and the mail password cannot be used",
+			"dir", cfg.DataDir, "error", err)
+	}
+	keys, err := secret.NewKeys(master)
+	if err != nil {
+		return err
+	}
+	if master != nil {
+		// Before anything reads them: values saved before sealing existed.
+		n, err := secret.SealStored(ctx, dbq.New(pool), keys, settings.SecretKeys())
+		if err != nil {
+			return err
+		}
+		if n > 0 {
+			logger.Info("sealed stored credentials", "count", n)
+		}
+	}
+
+	settingsStore := settings.New(dbq.New(pool), logger).SealSecrets(keys.Settings)
 
 	// Email is optional everywhere. The outbox exists whether or not SMTP is
 	// configured; with no host set it simply never sends, and invites work
@@ -139,7 +165,7 @@ func run() error {
 	// process, because a host carries the load whichever part of this server
 	// sent it.
 	lanes := &courtesy.Lanes{Log: logger}
-	providerClient := &providers.Client{Q: dbq.New(pool), Lanes: lanes}
+	providerClient := &providers.Client{Q: dbq.New(pool), Lanes: lanes, APIKeys: keys.Providers}
 	enrichSvc := &enrich.Service{
 		Pool:      pool,
 		Q:         dbq.New(pool),
@@ -167,7 +193,7 @@ func run() error {
 	// Readers' access tokens, renewed before they run out: one for the
 	// process, so a refresh token is never spent twice.
 	hardcoverTokens := &hcsync.Tokens{
-		Q: dbq.New(pool), HC: providerClient, Logger: logger,
+		Q: dbq.New(pool), HC: providerClient, Keys: keys, Logger: logger,
 		ClientID: func(ctx context.Context) string {
 			id, _ := settingsStore.Get(ctx, settings.KeyHardcoverClientID)
 			return id
@@ -210,6 +236,7 @@ func run() error {
 			// So the Android app can keep the reader's own files and read
 			// offline.
 			Web:    web.Files(),
+			Keys:   keys,
 			Logger: logger,
 		}),
 	})

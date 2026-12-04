@@ -261,18 +261,6 @@ code.fs-code-inline {
   color: var(--fs-text-secondary);
 }
 
-/* Why something failed, under the thing that failed: a download refused, a
- * want given up. Small text, so the -fg error colour (the plain one is for
- * marks and borders). */
-.fs-reason {
-  margin: 0;
-  padding-left: var(--fs-space-2);
-  border-left: var(--fs-border-mark-width) solid var(--fs-error);
-  font-size: var(--fs-size-body-sm);
-  color: var(--fs-error-fg);
-  overflow-wrap: anywhere;
-}
-
 /* What a check found, on the card it is the reason for, in the engine's own
  * words: the review queue's cards, and the resolved alerts that were those
  * cards. Accent-bordered rather than red — it is why the card exists, not an

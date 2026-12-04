@@ -34,6 +34,7 @@ import (
 	"github.com/Fabled-Sword/librarian/internal/httpx"
 	"github.com/Fabled-Sword/librarian/internal/pace"
 	"github.com/Fabled-Sword/librarian/internal/scan"
+	"github.com/Fabled-Sword/librarian/internal/secret"
 	"github.com/Fabled-Sword/librarian/internal/settings"
 	"github.com/Fabled-Sword/librarian/internal/tidy"
 )
@@ -94,7 +95,10 @@ type Deps struct {
 	ClientDir string
 	// Web is the built web app, listed for a client that keeps the reader's
 	// files to read offline. Nil means there is no build to list.
-	Web    fs.FS
+	Web fs.FS
+	// Keys seals the credentials a request stores: a reader's Hardcover
+	// sign-in and a provider's API key.
+	Keys   secret.Keys
 	Logger *slog.Logger
 }
 
@@ -148,6 +152,7 @@ type service struct {
 	hcsync    Waker
 	hardcover HardcoverClient
 	hcTokens  HardcoverTokens
+	keys      secret.Keys
 	client    *clientAssets
 	lanes     *courtesy.Lanes
 	// pace holds every file sent to a listener under the operator's ceiling.
@@ -182,6 +187,7 @@ func New(deps Deps) http.Handler {
 		hcsync:    deps.HardcoverSync,
 		hardcover: deps.Hardcover,
 		hcTokens:  deps.HardcoverTokens,
+		keys:      deps.Keys,
 		client:    newClientAssets(deps.ClientDir, logger),
 		lanes:     deps.Lanes,
 		pace:      &pace.Pacer{},

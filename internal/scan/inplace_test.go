@@ -26,6 +26,9 @@ var writers = map[string]string{
 	"internal/editions": "deletes an edition an admin chose to delete",
 	// Covers and other derived pictures, in the data folder, never a library's.
 	"internal/assets": "stores pictures in the data folder",
+	// The key the stored credentials are sealed with, made once, in the data
+	// folder beside the pictures.
+	"internal/secret": "writes secret.key into the data folder",
 	// Writes EPUBs for tests to read.
 	"internal/epubtest": "test fixtures",
 }

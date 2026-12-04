@@ -1,19 +1,10 @@
 package com.fabledsword.librarian.update
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -22,6 +13,11 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fabledsword.librarian.BuildConfig
 import com.fabledsword.librarian.api.ClientVersion
+import com.fabledsword.librarian.ui.Note
+import com.fabledsword.librarian.ui.RowSpinner
+import com.fabledsword.librarian.ui.RowValue
+import com.fabledsword.librarian.ui.Section
+import com.fabledsword.librarian.ui.SettingRow
 import com.fabledsword.librarian.ui.fileSize
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -279,34 +275,18 @@ fun AppVersion(
         onPauseOrDispose {}
     }
     val state by model.state.collectAsStateWithLifecycle()
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        shape = MaterialTheme.shapes.medium,
-        modifier = modifier,
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text("Fabled Librarian ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleSmall)
-            val offer = state.offer
-            if (offer != null) {
-                Offered(offer, state, model::update)
-            } else {
-                Text(
-                    versionWords(state, selfUpdates = !BuildConfig.DEBUG),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            state.problem?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-            }
-            TextButton(
-                onClick = model::check,
-                enabled = !BuildConfig.DEBUG && !state.checking && state.stage == UpdateStage.Idle,
-            ) { Text("Check for updates") }
-        }
+    val offer = state.offer
+    val canCheck = !BuildConfig.DEBUG && !state.checking && state.stage == UpdateStage.Idle
+    Section("This app", modifier) {
+        SettingRow("Version", trailing = { RowValue(BuildConfig.VERSION_NAME) })
+        if (offer != null) Offered(offer, state, model::update)
+        state.problem?.let { Note(it, error = true) }
+        SettingRow(
+            "Check for updates",
+            summary = if (offer == null) versionWords(state, selfUpdates = !BuildConfig.DEBUG) else null,
+            onClick = if (canCheck) model::check else null,
+            trailing = if (state.checking && !BuildConfig.DEBUG) ({ RowSpinner() }) else null,
+        )
     }
 }
 
@@ -331,28 +311,23 @@ private fun Offered(
     state: UpdateUiState,
     update: () -> Unit,
 ) {
-    Text(offeredWords(offer, state.ready), style = MaterialTheme.typography.bodyMedium)
-    when (state.stage) {
-        UpdateStage.Idle -> Button(onClick = update) { Text(if (state.ready) "Install" else "Update") }
-        UpdateStage.Downloading ->
-            LinearProgressIndicator(progress = { state.progress }, modifier = Modifier.fillMaxWidth())
-        UpdateStage.Installing -> Text("Installing…", style = MaterialTheme.typography.bodyMedium)
-    }
+    SettingRow(
+        if (state.ready) "Ready to install" else "A new version",
+        summary = describe(offer),
+        trailing = {
+            when (state.stage) {
+                UpdateStage.Idle -> Button(onClick = update) { Text(if (state.ready) "Install" else "Update") }
+                UpdateStage.Downloading -> RowValue("${(state.progress * PERCENT).toInt()}%")
+                UpdateStage.Installing -> RowSpinner()
+            }
+        },
+    )
 }
-
-/** The newer build, and whether it is already downloaded. */
-internal fun offeredWords(
-    offer: ClientVersion,
-    ready: Boolean,
-): String =
-    if (ready) {
-        "A new version of the app is downloaded and ready: ${describe(offer)}"
-    } else {
-        "A new version of the app is on your server: ${describe(offer)}"
-    }
 
 /** The name, the channel when it is the test line, and the size, as the web's Account card says it. */
 internal fun describe(offer: ClientVersion): String {
     val channel = if (offer.channel == "dev") " (test build)" else ""
     return "${offer.version}$channel · ${fileSize(offer.sizeBytes)}"
 }
+
+private const val PERCENT = 100

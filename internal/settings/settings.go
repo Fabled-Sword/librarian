@@ -32,6 +32,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/Fabled-Sword/librarian/internal/db/dbq"
+	"github.com/Fabled-Sword/librarian/internal/secret"
 )
 
 // Kind is a setting's type. It drives both validation and which control the
@@ -420,6 +421,8 @@ func lookup(key string) (Def, bool) {
 type Store struct {
 	q      *dbq.Queries
 	logger *slog.Logger
+	// box seals the settings marked Secret in the table (SealSecrets).
+	box *secret.Box
 }
 
 func New(q *dbq.Queries, logger *slog.Logger) *Store {
@@ -427,6 +430,24 @@ func New(q *dbq.Queries, logger *slog.Logger) *Store {
 		logger = slog.Default()
 	}
 	return &Store{q: q, logger: logger}
+}
+
+// SealSecrets has the settings marked Secret stored sealed with box, and
+// opened again on Get. It returns the Store, so it reads as part of making it.
+func (s *Store) SealSecrets(box *secret.Box) *Store {
+	s.box = box
+	return s
+}
+
+// SecretKeys are the settings marked Secret: the ones stored sealed.
+func SecretKeys() []string {
+	var keys []string
+	for _, def := range Registry {
+		if def.Secret {
+			keys = append(keys, def.Key)
+		}
+	}
+	return keys
 }
 
 // Getter is the one read a setting needs. *dbq.Queries satisfies it, so a
@@ -439,7 +460,16 @@ type Getter interface {
 // Get returns the effective value: the stored override if there is one, the
 // registry default otherwise.
 func (s *Store) Get(ctx context.Context, key string) (string, error) {
-	return getFrom(ctx, s.q, key)
+	v, err := getFrom(ctx, s.q, key)
+	if err != nil {
+		return "", err
+	}
+	if def, _ := lookup(key); def.Secret {
+		if v, err = s.box.Open(v, key); err != nil {
+			return "", fmt.Errorf("settings: open %s: %w", key, err)
+		}
+	}
+	return v, nil
 }
 
 func getFrom(ctx context.Context, q Getter, key string) (string, error) {
@@ -567,6 +597,13 @@ func (s *Store) Set(ctx context.Context, key, value string, userID pgtype.UUID) 
 	}
 	if err := Validate(def, value); err != nil {
 		return err
+	}
+	if def.Secret {
+		sealed, err := s.box.Seal(value, key)
+		if err != nil {
+			return fmt.Errorf("settings: seal %s: %w", key, err)
+		}
+		value = sealed
 	}
 	_, err := s.q.SetSetting(ctx, dbq.SetSettingParams{
 		Key:             key,

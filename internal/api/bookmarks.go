@@ -127,8 +127,8 @@ func (s *service) handleAddBookmark(w http.ResponseWriter, r *http.Request) {
 		EditionID:     id,
 		PositionKind:  kind,
 		PositionValue: value,
-		Label:         optional(label),
-		Excerpt:       optional(excerpt),
+		Label:         pointer.NonZero(label),
+		Excerpt:       pointer.NonZero(excerpt),
 		Fraction:      req.Fraction,
 	})
 	if s.queryFailed(w, r, err, "No such book.", "api: add bookmark") {

@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/Fabled-Sword/librarian/internal/db"
 	"github.com/Fabled-Sword/librarian/internal/db/dbq"
 	"github.com/Fabled-Sword/librarian/internal/httpx"
 	"github.com/Fabled-Sword/librarian/internal/providers"
@@ -213,8 +214,13 @@ func (s *service) handlePollHardcoverDevice(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	// Stored before anything else can use it: the refresh token is good once.
+	access, refresh, err := s.keys.SealHardcover(db.UUIDString(user.ID), tokens.AccessToken, tokens.RefreshToken)
+	if err != nil {
+		httpx.WriteInternal(w, r, s.logger, "api: seal a hardcover sign-in", err)
+		return
+	}
 	if err := s.q.UpsertHardcoverAccount(r.Context(), dbq.UpsertHardcoverAccountParams{
-		UserID: user.ID, Method: "device", AccessToken: tokens.AccessToken, RefreshToken: tokens.RefreshToken,
+		UserID: user.ID, Method: "device", AccessToken: access, RefreshToken: refresh,
 		ExpiresAt: pgtype.Timestamptz{Time: now.Add(tokens.ExpiresIn), Valid: true},
 		HcUserID:  int32(who.ID), HcUsername: who.Username, Scope: tokens.Scope,
 	}); err != nil {

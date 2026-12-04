@@ -2,11 +2,7 @@ import { render, screen } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
 
 import BookCard from './BookCard.svelte';
-import type { Book } from './catalogue.svelte';
-
-function book(over: Partial<Book> = {}): Book {
-	return { id: 'b1', library_id: 'l1', title: 'The Monster Men', format: 'audiobook', ...over };
-}
+import { book } from '#lib/catalogue.testsupport.ts';
 
 describe('BookCard', () => {
 	it('shows the cover, and paints the letterbox with the art itself', () => {

@@ -64,12 +64,14 @@ func TestClientAddrBelievesOnlyTheTrustedHops(t *testing.T) {
 			want: "192.168.0.9",
 		},
 		{
-			// And never further left, which is the part a client
-			// writes. "Take the oldest entry there is" would answer 6.6.6.6.
-			name: "a short chain is never read past the nearest proxy",
+			// Two proxies on a road counted for three: the first proxy
+			// dropped anything the client wrote, so the leftmost entry is
+			// what it saw. "The nearest entry" would answer 203.0.113.7,
+			// the first proxy's own address, for everyone on this road.
+			name: "a short chain is read at the first proxy's entry",
 			hops: 3,
-			r:    fromProxy(traefik, "6.6.6.6, 203.0.113.7"),
-			want: "203.0.113.7",
+			r:    fromProxy(traefik, "198.51.100.20, 203.0.113.7"),
+			want: "198.51.100.20",
 		},
 		{
 			name: "junk where the client should be is the peer",
@@ -131,6 +133,19 @@ func TestHTTPSIsATrustedProxysWord(t *testing.T) {
 	// The nearest proxy's word is the last one.
 	if viaHTTPS(proto("https, http"), 1) {
 		t.Error("an earlier https outweighed the nearest proxy's http")
+	}
+	// Two hops: Cloudflare's word about the client, not the "http" Traefik
+	// appends for the plain hop from Cloudflare to it.
+	if !viaHTTPS(proto("https, http"), 2) {
+		t.Error("at two hops, the nearest proxy's http outweighed the client's https")
+	}
+	// The LAN's shorter road reaches Traefik directly: its one entry is read.
+	if !viaHTTPS(proto("https"), 2) {
+		t.Error("at two hops, a one-entry https was not taken as HTTPS")
+	}
+	// What a client writes left of the trusted entries is never read.
+	if viaHTTPS(proto("https, http, http"), 2) {
+		t.Error("an https left of the trusted hops was believed")
 	}
 	if viaHTTPS(fromProxy("10.0.0.2:41234"), 1) {
 		t.Error("a plain request was taken as HTTPS")

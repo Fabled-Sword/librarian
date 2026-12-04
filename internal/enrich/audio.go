@@ -3,11 +3,11 @@ package enrich
 import (
 	"context"
 	"fmt"
-	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/Fabled-Sword/librarian/internal/db"
 	"github.com/Fabled-Sword/librarian/internal/db/dbq"
 	"github.com/Fabled-Sword/librarian/internal/ingest"
 	"github.com/Fabled-Sword/librarian/internal/providers"
@@ -215,11 +215,13 @@ func (s *Service) storeChapters(ctx context.Context, editionID pgtype.UUID, ch p
 		}
 		for i, c := range ch.Chapters {
 			if _, err := q.InsertChapter(ctx, dbq.InsertChapterParams{
-				EditionID:    editionID,
-				Ordinal:      int32(i),
-				Title:        c.Title,
-				StartSeconds: seconds(c.StartSeconds),
-				EndSeconds:   seconds(c.EndSeconds),
+				EditionID: editionID,
+				Ordinal:   int32(i),
+				Title:     c.Title,
+				// Milliseconds, which is what the source has: whole seconds would
+				// put a chapter mark up to half a second from its words.
+				StartSeconds: db.Numeric(c.StartSeconds, 3),
+				EndSeconds:   db.Numeric(c.EndSeconds, 3),
 			}); err != nil {
 				return fmt.Errorf("chapter %d: %w", i, err)
 			}
@@ -228,18 +230,4 @@ func (s *Service) storeChapters(ctx context.Context, editionID pgtype.UUID, ch p
 		return provenance(ctx, q, "edition", editionID, "chapters", audioProvider)
 	})
 	return n, err
-}
-
-// seconds is a chapter offset as the numeric column wants it.
-//
-// Three decimal places, because the source is milliseconds and that is exactly
-// what fits: rounding to whole seconds would put every chapter mark up to half
-// a second away from the words it belongs to, which on a chapter boundary is
-// audible.
-func seconds(f float64) pgtype.Numeric {
-	var n pgtype.Numeric
-	if err := n.Scan(strconv.FormatFloat(f, 'f', 3, 64)); err != nil {
-		return pgtype.Numeric{}
-	}
-	return n
 }

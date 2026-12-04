@@ -236,8 +236,13 @@ func (s *service) handleSetProviderAPIKey(w http.ResponseWriter, r *http.Request
 		return
 	}
 
+	sealed, err := s.keys.Providers.Seal(req.APIKey, code)
+	if err != nil {
+		httpx.WriteInternal(w, r, s.logger, "api: seal provider key", err)
+		return
+	}
 	if err := s.q.SetProviderApiKey(r.Context(), dbq.SetProviderApiKeyParams{
-		ApiKey: req.APIKey,
+		ApiKey: sealed,
 		Code:   code,
 	}); err != nil {
 		httpx.WriteInternal(w, r, s.logger, "api: set provider key", err)

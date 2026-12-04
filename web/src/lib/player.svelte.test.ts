@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Player, clock, player, quality, type Track } from './player.svelte';
 import { session } from './session.svelte';
-import type { Book } from './catalogue.svelte';
+import { book } from '#lib/catalogue.testsupport.ts';
 import { fakeFetch, json } from '#lib/fetch.testsupport.ts';
 
 // jsdom has no media pipeline: HTMLMediaElement.play rejects and currentTime is
@@ -37,10 +37,6 @@ class FakeAudio {
 }
 
 let audios: FakeAudio[] = [];
-
-function book(over: Partial<Book> = {}): Book {
-	return { id: 'b1', library_id: 'l1', title: 'The Monster Men', format: 'audiobook', ...over };
-}
 
 // Three files of 100 seconds each: a chapter-split rip in miniature.
 const TRACKS = {

@@ -216,9 +216,9 @@ func (s *service) handleAddHighlight(w http.ResponseWriter, r *http.Request) {
 		Value:     req.Value,
 		Color:     req.Color,
 		Shared:    req.Shared,
-		Note:      optional(req.Note),
-		Excerpt:   optional(req.Excerpt),
-		Section:   optional(req.Section),
+		Note:      pointer.NonZero(req.Note),
+		Excerpt:   pointer.NonZero(req.Excerpt),
+		Section:   pointer.NonZero(req.Section),
 		Fraction:  req.Fraction,
 	})
 	if s.queryFailed(w, r, err, "No such book.", "api: add highlight") {
@@ -245,7 +245,7 @@ func (s *service) handleUpdateHighlight(w http.ResponseWriter, r *http.Request) 
 	user, _ := auth.UserFrom(r.Context())
 	row, err := s.q.UpdateMyHighlight(r.Context(), dbq.UpdateMyHighlightParams{
 		ID: mark, UserID: user.ID, EditionID: id,
-		Note: optional(req.Note), Color: req.Color, Shared: req.Shared,
+		Note: pointer.NonZero(req.Note), Color: req.Color, Shared: req.Shared,
 	})
 	if s.queryFailed(w, r, err, "No such highlight.", "api: update highlight") {
 		return

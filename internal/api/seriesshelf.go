@@ -138,7 +138,7 @@ func (s *service) handleSeriesShelf(w http.ResponseWriter, r *http.Request) {
 			b := bookFrom(row.Edition, row.DisplayTitle)
 			b.Finished = row.Finished
 			if row.IsNext {
-				b.ProgressPct = numeric(row.ProgressPct)
+				b.ProgressPct = db.Float(row.ProgressPct)
 			}
 			all = append(all, b)
 			owner = append(owner, db.UUIDString(row.SeriesID))

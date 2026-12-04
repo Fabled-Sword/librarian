@@ -9,6 +9,7 @@ import (
 
 	"github.com/Fabled-Sword/librarian/internal/db/dbq"
 	"github.com/Fabled-Sword/librarian/internal/grouping"
+	"github.com/Fabled-Sword/librarian/internal/pointer"
 )
 
 // ErrHasUserData is returned when a merge would remove an edition somebody is
@@ -104,7 +105,7 @@ func (a *Applier) Apply(ctx context.Context, recID pgtype.UUID, resolution group
 		// FORCED, and correctly: every file of the losing grouping is a second
 		// copy of something the survivor already holds, whatever role it
 		// carried before.
-		if err := a.absorb(ctx, keep, drop, strPtr("duplicate")); err != nil {
+		if err := a.absorb(ctx, keep, drop, pointer.NonZero("duplicate")); err != nil {
 			return out, err
 		}
 		out.MembersAbsorbed = true
@@ -146,7 +147,7 @@ func (a *Applier) Apply(ctx context.Context, recID pgtype.UUID, resolution group
 	// resolution columns are NULL together while a pair is open — so they cross
 	// this boundary as pointers, not strings.
 	if _, err := a.Q.ResolveReconciliation(ctx, dbq.ResolveReconciliationParams{
-		ID: recID, ResolvedAs: strPtr(string(resolution)), ResolvedBy: strPtr(by),
+		ID: recID, ResolvedAs: pointer.NonZero(string(resolution)), ResolvedBy: pointer.NonZero(by),
 		ResolvedByUserID: nullableUUID(byUser),
 	}); err != nil {
 		if NoRows(err) {

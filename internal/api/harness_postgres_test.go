@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"io"
 	"log/slog"
@@ -13,6 +14,7 @@ import (
 	"github.com/Fabled-Sword/librarian/internal/auth"
 	"github.com/Fabled-Sword/librarian/internal/db/dbq"
 	"github.com/Fabled-Sword/librarian/internal/db/dbtest"
+	"github.com/Fabled-Sword/librarian/internal/secret"
 	"github.com/Fabled-Sword/librarian/internal/settings"
 )
 
@@ -35,9 +37,29 @@ type harness struct {
 	// finder stands in for the metadata provider's book search, so
 	// the catalogue search's provider half and Add can be driven offline.
 	finder *fakeFinder
+	// keys seals what the API stores. Zero (nothing sealed) unless the
+	// harness was made with sealingHarness.
+	keys secret.Keys
 }
 
 func newHarness(t *testing.T) *harness {
+	t.Helper()
+	return harnessWith(t, secret.Keys{})
+}
+
+// sealingHarness is a harness whose API stores credentials sealed, as the
+// server does, for the tests about what is stored. The other tests write
+// their fixtures' tokens straight into the tables, in the clear.
+func sealingHarness(t *testing.T) *harness {
+	t.Helper()
+	keys, err := secret.NewKeys(bytes.Repeat([]byte{9}, 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return harnessWith(t, keys)
+}
+
+func harnessWith(t *testing.T, keys secret.Keys) *harness {
 	t.Helper()
 	pool := dbtest.Pool(t, "TRUNCATE users, libraries CASCADE")
 
@@ -48,13 +70,14 @@ func newHarness(t *testing.T) *harness {
 	// of them ever stops being true.
 	lookups := &fakeLookups{}
 	finder := &fakeFinder{}
-	return &harness{pool: pool, q: q, lookups: lookups, finder: finder, handler: New(Deps{
+	return &harness{pool: pool, q: q, lookups: lookups, finder: finder, keys: keys, handler: New(Deps{
 		Pool:      pool,
 		Auth:      auth.New(pool, settings.New(q, quiet), nil, quiet),
 		Settings:  settings.New(q, quiet),
 		Lookups:   lookups,
 		Finder:    finder,
 		Hardcover: finder,
+		Keys:      keys,
 		Logger:    quiet,
 	})}
 }

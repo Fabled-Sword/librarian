@@ -1,6 +1,7 @@
 package hcsync
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -9,8 +10,10 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/Fabled-Sword/librarian/internal/db"
 	"github.com/Fabled-Sword/librarian/internal/db/dbq"
 	"github.com/Fabled-Sword/librarian/internal/providers"
+	"github.com/Fabled-Sword/librarian/internal/secret"
 )
 
 type tokenStore struct {
@@ -138,5 +141,54 @@ func TestTokensRenewASignInBeforeItRunsOut(t *testing.T) {
 		ExpiresAt: at(time.Hour), State: "relink"}, hc)
 	if _, err := tk.For(ctx, user); !errors.Is(err, providers.ErrHardcoverRefused) || len(hc.calls) != 0 {
 		t.Errorf("relink = %v, refreshes %v", err, hc.calls)
+	}
+}
+
+// Sealed at rest: the pair is opened to talk to Hardcover, the refreshed pair
+// is stored sealed, and the swap still compares the stored value it read.
+// A pair this server can no longer open asks the reader to sign in again.
+func TestTokensAreStoredSealed(t *testing.T) {
+	now := time.Date(2026, 9, 28, 12, 0, 0, 0, time.UTC)
+	user := pgtype.UUID{Bytes: [16]byte{1}, Valid: true}
+	owner := db.UUIDString(user)
+	ctx := context.Background()
+	keys := func(fill byte) secret.Keys {
+		k, err := secret.NewKeys(bytes.Repeat([]byte{fill}, 32))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return k
+	}
+	mine := keys(1)
+	access, refresh, err := mine.SealHardcover(owner, "at-0", "rt-0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	row := dbq.GetHardcoverAccountAuthRow{Method: "device", AccessToken: access, RefreshToken: refresh,
+		ExpiresAt: pgtype.Timestamptz{Time: now.Add(time.Hour), Valid: true}, State: "ok"}
+
+	hc := &refresher{}
+	st := &tokenStore{row: row}
+	tk := &Tokens{Q: st, HC: hc, Keys: mine, Now: func() time.Time { return now },
+		ClientID: func(context.Context) string { return "client-1" }}
+	if got, err := tk.For(ctx, user); got != "at-1" || err != nil {
+		t.Fatalf("For = %q %v, want the refreshed token in the clear", got, err)
+	}
+	if len(hc.calls) != 1 || hc.calls[0] != "rt-0" {
+		t.Errorf("refreshed with %v, want the opened refresh token", hc.calls)
+	}
+	stored := st.stored[0]
+	if stored.SpentRefreshToken != refresh {
+		t.Error("the swap compared something other than the stored, sealed refresh token")
+	}
+	if !secret.Sealed(stored.AccessToken) || !secret.Sealed(stored.RefreshToken) {
+		t.Errorf("refreshed pair stored in the clear: %+v", stored)
+	}
+
+	// Sealed under another server's key.
+	st = &tokenStore{row: row}
+	tk = &Tokens{Q: st, HC: &refresher{}, Keys: keys(2), Now: func() time.Time { return now }}
+	if _, err := tk.For(ctx, user); !errors.Is(err, providers.ErrHardcoverRefused) || st.relinked != 1 {
+		t.Errorf("unreadable pair = %v, relinked %d; want the reader asked to sign in again", err, st.relinked)
 	}
 }

@@ -27,6 +27,7 @@ import (
 	"github.com/Fabled-Sword/librarian/internal/courtesy"
 	"github.com/Fabled-Sword/librarian/internal/db/dbq"
 	"github.com/Fabled-Sword/librarian/internal/sched"
+	"github.com/Fabled-Sword/librarian/internal/secret"
 )
 
 // ErrUnconfigured is a provider that is switched off, or needs a key it does
@@ -63,6 +64,8 @@ type Client struct {
 	// is not asked until its rest ends; the pacing above decides how often,
 	// this whether the host can take it now. Nil lets everything through.
 	Lanes *courtesy.Lanes
+	// APIKeys opens a provider's API key, which is stored sealed.
+	APIKeys *secret.Box
 
 	mu   sync.Mutex
 	next map[string]time.Time
@@ -184,6 +187,13 @@ func (c *Client) do(ctx context.Context, r request) ([]byte, error) {
 			return nil, ErrUnconfigured
 		}
 		return nil, fmt.Errorf("load provider %s: %w", r.provider, err)
+	}
+	if p.ApiKey, err = c.APIKeys.Open(p.ApiKey, p.Code); err != nil {
+		// Said as a failure, not skipped quietly as unconfigured: the key is
+		// set but this server cannot read it, most often because the key
+		// file went with a lost data volume. It has to be entered again in
+		// Settings.
+		return nil, fmt.Errorf("provider %s: the stored API key does not open: %w", r.provider, err)
 	}
 	if !p.Enabled || p.BaseUrl == "" || (p.RequiresApiKey && p.ApiKey == "") {
 		return nil, ErrUnconfigured

@@ -13,7 +13,6 @@ package ingest
 
 import (
 	"encoding/json"
-	"math/big"
 	"strconv"
 	"strings"
 	"time"
@@ -30,62 +29,6 @@ func ts(t time.Time) pgtype.Timestamptz {
 		return pgtype.Timestamptz{}
 	}
 	return pgtype.Timestamptz{Time: t.UTC(), Valid: true}
-}
-
-// numeric converts a float to pgtype.Numeric.
-//
-// Via a decimal string rather than by scaling to an integer: the schema stores
-// confidence and durations as `numeric` precisely so they do not go through
-// binary floating point, and reintroducing a float64 round-trip here would
-// undo that at the boundary.
-func numeric(f float64, places int) pgtype.Numeric {
-	var n pgtype.Numeric
-	if err := n.Scan(formatFloat(f, places)); err != nil {
-		return pgtype.Numeric{}
-	}
-	return n
-}
-
-func formatFloat(f float64, places int) string {
-	neg := f < 0
-	if neg {
-		f = -f
-	}
-	scale := int64(1)
-	for i := 0; i < places; i++ {
-		scale *= 10
-	}
-	whole := int64(f)
-	frac := int64((f-float64(whole))*float64(scale) + 0.5)
-	if frac >= scale {
-		whole++
-		frac -= scale
-	}
-	b := big.NewInt(whole).String()
-	if places > 0 {
-		fs := big.NewInt(frac).String()
-		for len(fs) < places {
-			fs = "0" + fs
-		}
-		b += "." + fs
-	}
-	if neg {
-		b = "-" + b
-	}
-	return b
-}
-
-// strPtr returns nil for an empty string.
-//
-// The distinction is not cosmetic: the schema uses NULL to mean "not known",
-// and the grouping engine treats not-known as SILENT rather than as
-// disagreement. Writing "" where NULL belongs turns an absent tag into an
-// present-but-blank one, which is a different claim.
-func strPtr(s string) *string {
-	if s == "" {
-		return nil
-	}
-	return &s
 }
 
 func int32Ptr(n int) *int32 {

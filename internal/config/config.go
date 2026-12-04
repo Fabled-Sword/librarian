@@ -34,7 +34,12 @@ type Config struct {
 	// LogLevel: debug | info | warn | error.
 	LogLevel string `yaml:"log_level"`
 	// DataDir holds derived files the app generates and can regenerate — cover
-	// thumbnails, and conversions of MOBI/AZW3. NOT the library: that lives in
+	// thumbnails, and conversions of MOBI/AZW3 — and secret.key, the key the
+	// credentials stored in the database are sealed with (internal/secret).
+	// The key is the one file here that cannot be regenerated: without it,
+	// readers link Hardcover again and an administrator enters the provider
+	// API keys and the mail password again. Keep it with the data volume, and
+	// apart from database backups. NOT the library: that lives in
 	// root_folders rows, because a library path is operator-managed and can be
 	// added, classified and removed at runtime.
 	DataDir string `yaml:"data_dir"`

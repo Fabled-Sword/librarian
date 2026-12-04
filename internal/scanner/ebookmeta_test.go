@@ -61,13 +61,8 @@ func writeMOBI(t *testing.T, dir, name, fullName string, encoding uint32, exth m
 
 func tagsOf(t *testing.T, p string) Tags {
 	t.Helper()
-	f, err := os.Open(p)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer f.Close()
-	info, _ := f.Stat()
-	tags, err := readTags(f, info.Size(), filepath.Ext(p))
+	f, size := open(t, p)
+	tags, err := readTags(f, size, filepath.Ext(p))
 	if err != nil {
 		t.Fatalf("%s: %v", p, err)
 	}
@@ -108,20 +103,11 @@ func TestAMOBIStatesItsOwnTitleAuthorAndISBN(t *testing.T) {
 	}
 }
 
-func writePDF(t *testing.T, dir, name, body string) string {
-	t.Helper()
-	p := filepath.Join(dir, name)
-	if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	return p
-}
-
 // A PDF's title comes from the Info dictionary the trailer names — never the
 // first /Title in the file, which is as often an outline entry ("Chapter 1").
 func TestAPDFStatesItsTitleThroughItsTrailer(t *testing.T) {
 	dir := t.TempDir()
-	p := writePDF(t, dir, "voyages extraordinaires.pdf", "%PDF-1.4\n"+
+	p := writeFile(t, dir, "voyages extraordinaires.pdf", "%PDF-1.4\n"+
 		"4 0 obj\n<< /Title (Chapter 1) /Parent 3 0 R >>\nendobj\n"+
 		"7 0 obj\n<< /Title (Voyages Extraordinaires \\(1-4\\)) /Author (Administrator) >>\nendobj\n"+
 		"trailer\n<< /Size 8 /Root 1 0 R /Info 7 0 R >>\n%%EOF\n")
@@ -135,14 +121,14 @@ func TestAPDFStatesItsTitleThroughItsTrailer(t *testing.T) {
 	}
 
 	// UTF-16 behind its byte-order mark, in hex.
-	p = writePDF(t, dir, "hex.pdf", "%PDF-1.7\n2 0 obj\n<< /Title <FEFF0047006F00640073> >>\nendobj\n"+
+	p = writeFile(t, dir, "hex.pdf", "%PDF-1.7\n2 0 obj\n<< /Title <FEFF0047006F00640073> >>\nendobj\n"+
 		"trailer << /Info 2 0 R >>\n")
 	if got := tagsOf(t, p); got.Title != "Gods" {
 		t.Errorf("hex UTF-16 title = %q", got.Title)
 	}
 
 	// The Info object compressed away: the XMP packet answers instead.
-	p = writePDF(t, dir, "xmp.pdf", "%PDF-1.6\n<x:xmpmeta><rdf:RDF><rdf:Description>"+
+	p = writeFile(t, dir, "xmp.pdf", "%PDF-1.6\n<x:xmpmeta><rdf:RDF><rdf:Description>"+
 		"<dc:title><rdf:Alt><rdf:li xml:lang=\"x-default\">The Green Flag</rdf:li></rdf:Alt></dc:title>"+
 		"</rdf:Description></rdf:RDF></x:xmpmeta>\ntrailer << /Info 9 0 R >>\n")
 	if got := tagsOf(t, p); got.Title != "The Green Flag" {
@@ -150,7 +136,7 @@ func TestAPDFStatesItsTitleThroughItsTrailer(t *testing.T) {
 	}
 
 	// A title that names the FILE is no title.
-	p = writePDF(t, dir, "word.pdf", "%PDF-1.4\n5 0 obj\n<< /Title (Microsoft Word - draft3.docx) >>\nendobj\n"+
+	p = writeFile(t, dir, "word.pdf", "%PDF-1.4\n5 0 obj\n<< /Title (Microsoft Word - draft3.docx) >>\nendobj\n"+
 		"trailer << /Info 5 0 R >>\n")
 	if got := tagsOf(t, p); got.Title != "" {
 		t.Errorf("a file-name title was kept: %q", got.Title)

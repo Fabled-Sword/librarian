@@ -18,6 +18,7 @@ import (
 	"github.com/Fabled-Sword/librarian/internal/db"
 	"github.com/Fabled-Sword/librarian/internal/db/dbq"
 	"github.com/Fabled-Sword/librarian/internal/grouping"
+	"github.com/Fabled-Sword/librarian/internal/pointer"
 	"github.com/Fabled-Sword/librarian/internal/scanner"
 )
 
@@ -303,11 +304,11 @@ func (in *Ingester) IngestDirectory(ctx context.Context, d scanner.DirectoryScan
 			RootFolderID: in.Target.RootFolderID,
 			SizeBytes:    f.SizeBytes,
 			Mtime:        ts(f.ModTime),
-			Container:    strPtr(strings.TrimPrefix(strings.ToLower(filepath.Ext(f.RelPath)), ".")),
-			Codec:        strPtr(f.Probe.Codec),
+			Container:    pointer.NonZero(strings.TrimPrefix(strings.ToLower(filepath.Ext(f.RelPath)), ".")),
+			Codec:        pointer.NonZero(f.Probe.Codec),
 			// numeric, not float: durations are summed against a stated
 			// runtime and a float round-trip would drift the total.
-			DurationSeconds: numeric(f.Probe.DurationSeconds, 3),
+			DurationSeconds: db.Numeric(f.Probe.DurationSeconds, 3),
 			Bitrate:         int32Ptr(f.Probe.Bitrate),
 			Channels:        int32Ptr(f.Probe.Channels),
 			SampleRate:      int32Ptr(f.Probe.SampleRate),
@@ -653,7 +654,7 @@ func (in *Ingester) IngestDirectory(ctx context.Context, d scanner.DirectoryScan
 		// GraphicAudio (2007)` gives the title "The Monster Men" and the marker
 		// "GraphicAudio" — which is what lets three editions of one book share
 		// a title and still be told apart.
-		EditionMarker: strPtr(named.Edition),
+		EditionMarker: pointer.NonZero(named.Edition),
 		PartIndex:     int32Ptr(partIndex),
 		PartCount:     int32Ptr(partCount),
 	})
@@ -691,7 +692,7 @@ func (in *Ingester) IngestDirectory(ctx context.Context, d scanner.DirectoryScan
 	g, err := in.Q.UpsertBookGrouping(ctx, dbq.UpsertBookGroupingParams{
 		EditionID:  ed.ID,
 		Status:     groupingStatus(a.Disposition),
-		Confidence: numeric(a.Confidence, 4),
+		Confidence: db.Numeric(a.Confidence, 4),
 		Signals:    signals,
 		DecidedBy:  "auto",
 	})
@@ -772,7 +773,7 @@ func (in *Ingester) rederive(
 	decision := dbq.RederiveBookGroupingParams{
 		EditionID:  known.BookGrouping.EditionID,
 		Status:     groupingStatus(a.Disposition),
-		Confidence: numeric(a.Confidence, 4),
+		Confidence: db.Numeric(a.Confidence, 4),
 		Signals:    signals,
 	}
 	if stands {
@@ -819,7 +820,7 @@ func (in *Ingester) rederive(
 	partIndex, partCount := named.PartNumbers()
 	if _, err := in.Q.RefreshEditionNamingIfUnlocked(ctx, dbq.RefreshEditionNamingIfUnlockedParams{
 		EditionID:     known.BookGrouping.EditionID,
-		EditionMarker: strPtr(named.Edition),
+		EditionMarker: pointer.NonZero(named.Edition),
 		PartIndex:     int32Ptr(partIndex),
 		PartCount:     int32Ptr(partCount),
 	}); err != nil {
@@ -1322,7 +1323,7 @@ func (in *Ingester) Reconcile(ctx context.Context, a, b Result, p grouping.Propo
 		GroupingA:  a.GroupingID,
 		GroupingB:  b.GroupingID,
 		Proposed:   string(p.Relation),
-		Confidence: numeric(p.Confidence, 4),
+		Confidence: db.Numeric(p.Confidence, 4),
 		Evidence:   evidence,
 	})
 	if err != nil {
@@ -1765,7 +1766,7 @@ func PlaceInSeries(ctx context.Context, q SeriesWriter, workID pgtype.UUID, name
 	// book with no position at all, or one numbered '下', sorts after the
 	// numbered ones rather than in front of book 1.
 	if f, ok := grouping.PositionSort(position); ok {
-		arg.PositionSort = numeric(f, 3)
+		arg.PositionSort = db.Numeric(f, 3)
 	}
 	if err := q.AddWorkSeries(ctx, arg); err != nil {
 		return fmt.Errorf("add to series %q: %w", name, err)
@@ -2377,7 +2378,7 @@ func sidecarPtr(d scanner.DirectoryScan, get func(*scanner.Sidecar) string) *str
 	if d.Sidecar == nil {
 		return nil
 	}
-	return strPtr(strings.TrimSpace(get(d.Sidecar)))
+	return pointer.NonZero(strings.TrimSpace(get(d.Sidecar)))
 }
 
 // orFile fills from the file only where the sidecar said nothing.
@@ -2390,7 +2391,7 @@ func orFile(sidecar *string, file string) *string {
 	if sidecar != nil && *sidecar != "" {
 		return sidecar
 	}
-	return strPtr(strings.TrimSpace(file))
+	return pointer.NonZero(strings.TrimSpace(file))
 }
 
 // summedRuntime is the runtime the FILES report, not the one a provider claims.

@@ -100,7 +100,7 @@ func (s *service) handleListTracks(w http.ResponseWriter, r *http.Request) {
 	out := tracksResponse{Tracks: make([]track, 0, len(rows)), Chapters: []chapter{}}
 	var at float64
 	for _, row := range rows {
-		d := numeric(row.MediaFile.DurationSeconds)
+		d := db.Float(row.MediaFile.DurationSeconds)
 		out.Tracks = append(out.Tracks, track{
 			ID:              db.UUIDString(row.MediaFile.ID),
 			Ordinal:         row.Ordinal,
@@ -127,8 +127,8 @@ func (s *service) handleListTracks(w http.ResponseWriter, r *http.Request) {
 		out.Chapters = append(out.Chapters, chapter{
 			Ordinal:      c.Ordinal,
 			Title:        c.Title,
-			StartSeconds: numeric(c.StartSeconds),
-			EndSeconds:   numeric(c.EndSeconds),
+			StartSeconds: db.Float(c.StartSeconds),
+			EndSeconds:   db.Float(c.EndSeconds),
 		})
 	}
 	httpx.WriteJSON(w, http.StatusOK, out)
@@ -350,10 +350,10 @@ func (s *service) handleSetPosition(w http.ResponseWriter, r *http.Request) {
 		EditionID:         id,
 		PositionKind:      kind,
 		PositionValue:     value,
-		ProgressPct:       numericFrom(req.ProgressPct),
+		ProgressPct:       db.Numeric(req.ProgressPct, 2),
 		UpdatedAt:         pgtype.Timestamptz{Time: observed, Valid: true},
-		UpdatedByDeviceID: optional(req.DeviceID),
-		PositionLabel:     optional(clip(strings.TrimSpace(req.Label), maxPositionLabel)),
+		UpdatedByDeviceID: pointer.NonZero(req.DeviceID),
+		PositionLabel:     pointer.NonZero(clip(strings.TrimSpace(req.Label), maxPositionLabel)),
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		// THE SUCCESS PATH FOR A STALE WRITE, documented on the query itself:
@@ -416,7 +416,7 @@ func (s *service) markPlaceBeforeJump(
 	if math.Abs(seconds-from) <= jumpSlack.Seconds()+jumpSpeed*since {
 		return
 	}
-	fraction := min(max(numeric(was.ProgressPct)/100, 0), 1)
+	fraction := min(max(db.Float(was.ProgressPct)/100, 0), 1)
 	if err := s.q.ForgetPlaceBeforeJump(ctx, dbq.ForgetPlaceBeforeJumpParams{UserID: user, EditionID: edition}); err != nil {
 		s.logger.Warn("api: could not replace the place kept before a jump", "err", err)
 		return
@@ -473,33 +473,9 @@ func positionFrom(p dbq.ReadingPosition) position {
 		Kind:        p.PositionKind,
 		Value:       p.PositionValue,
 		Seconds:     secs,
-		ProgressPct: numeric(p.ProgressPct),
+		ProgressPct: db.Float(p.ProgressPct),
 		UpdatedAt:   stamp(p.UpdatedAt),
 	}
-}
-
-// ---------- small conversions ----------
-//
-// Local to this file rather than shared: `numeric` above already goes
-// pgtype.Numeric -> float64, and a package-level pair of functions differing
-// only in direction is how someone eventually calls the wrong one.
-
-// optional turns an empty string into nil, so an omitted device id is stored
-// as NULL rather than as the empty string — which would otherwise become a
-// device that every client without an id appears to share.
-func optional(s string) *string {
-	if s == "" {
-		return nil
-	}
-	return &s
-}
-
-func numericFrom(f float64) pgtype.Numeric {
-	var n pgtype.Numeric
-	if err := n.Scan(strconv.FormatFloat(f, 'f', 2, 64)); err != nil {
-		return pgtype.Numeric{}
-	}
-	return n
 }
 
 // mediaType names the audio explicitly rather than letting ServeContent sniff.
@@ -597,7 +573,7 @@ func (s *service) handleContinuing(w http.ResponseWriter, r *http.Request) {
 	out := make([]book, 0, len(rows))
 	for _, row := range rows {
 		b := bookFrom(row.Edition, displayTitle(row.Edition, row.Work))
-		b.ProgressPct = numeric(row.ReadingPosition.ProgressPct)
+		b.ProgressPct = db.Float(row.ReadingPosition.ProgressPct)
 		b.ProgressLabel = pointer.Val(row.ReadingPosition.PositionLabel)
 		out = append(out, b)
 	}

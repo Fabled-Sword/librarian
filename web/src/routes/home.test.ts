@@ -5,6 +5,8 @@ import { session } from '#lib/session.svelte.ts';
 import Page from './+page.svelte';
 import { fakeFetch, json } from '#lib/fetch.testsupport.ts';
 import { admin, reader } from '#lib/session.testsupport.ts';
+import { book as shelfBook } from '#lib/catalogue.testsupport.ts';
+import type { Book } from '#lib/catalogue.svelte.ts';
 
 // NOT named +page.test.ts. SvelteKit's route walker treats every `+`-prefixed
 // file in a route directory as a route file and rejects one it does not
@@ -37,20 +39,12 @@ const READER = reader();
 const AUDIOBOOKS = { id: 'l1', name: 'Audiobooks', format: 'audiobook' };
 const EBOOKS = { id: 'l2', name: 'Books', format: 'ebook' };
 
-function book(over: Record<string, unknown> = {}) {
-	return {
-		id: 'b1',
-		library_id: 'l1',
-		title: 'The Monster Men',
-		format: 'audiobook',
-		runtime_seconds: 43_500,
-		// WITH a cover, deliberately. A card that has none draws the title on
-		// its placeholder spine as well as beneath it, so `getByText` below
-		// would find two of everything — and these tests are about the page,
-		// not about the placeholder. bookcard.test.ts owns that case.
-		cover_url: '/api/assets/cover-b1',
-		...over
-	};
+// WITH a cover, deliberately. A card that has none draws the title on its
+// placeholder spine as well as beneath it, so `getByText` below would find two
+// of everything — and these tests are about the page, not about the
+// placeholder. bookcard.test.ts owns that case.
+function book(over: Partial<Book> = {}): Book {
+	return shelfBook({ runtime_seconds: 43_500, cover_url: '/api/assets/cover-b1', ...over });
 }
 
 afterEach(() => {

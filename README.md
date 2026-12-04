@@ -181,6 +181,9 @@ FL_DATA_DIR=./data go run ./cmd/fabledlibrarian   # needs Go 1.25+, Node 24 and 
 [docs/reader-bridge.md](docs/reader-bridge.md) describes how the Android app
 hosts the ebook reader.
 
+Bug reports and ideas are welcome as issues; pull requests aren't taken here.
+[CONTRIBUTING.md](CONTRIBUTING.md) says why, and what makes a useful report.
+
 ## Licence
 
 GNU Affero General Public License v3.0. See [LICENSE](LICENSE).

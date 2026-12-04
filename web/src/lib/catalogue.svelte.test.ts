@@ -1,11 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { subtitle, type Book } from './catalogue.svelte';
+import { subtitle } from './catalogue.svelte';
+import { book } from '#lib/catalogue.testsupport.ts';
 import { runtime } from './format';
-
-function book(over: Partial<Book> = {}): Book {
-	return { id: 'b1', library_id: 'l1', title: 'The Monster Men', format: 'audiobook', ...over };
-}
 
 afterEach(() => {
 	vi.unstubAllGlobals();

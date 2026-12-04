@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/Fabled-Sword/librarian/internal/db"
 	"github.com/Fabled-Sword/librarian/internal/db/dbq"
 	"github.com/Fabled-Sword/librarian/internal/httpx"
 	"github.com/Fabled-Sword/librarian/internal/providers"
@@ -160,8 +161,13 @@ func (s *service) handleLinkMyHardcover(w http.ResponseWriter, r *http.Request) 
 		s.writeHardcoverTrouble(w, r, err)
 		return
 	}
+	sealed, _, err := s.keys.SealHardcover(db.UUIDString(user.ID), token, "")
+	if err != nil {
+		httpx.WriteInternal(w, r, s.logger, "api: seal hardcover token", err)
+		return
+	}
 	if err := s.q.UpsertHardcoverAccount(r.Context(), dbq.UpsertHardcoverAccountParams{
-		UserID: user.ID, Method: "token", AccessToken: token,
+		UserID: user.ID, Method: "token", AccessToken: sealed,
 		HcUserID: int32(who.ID), HcUsername: who.Username,
 	}); err != nil {
 		httpx.WriteInternal(w, r, s.logger, "api: store hardcover account", err)
@@ -192,6 +198,8 @@ func (s *service) handleCheckMyHardcover(w http.ResponseWriter, r *http.Request)
 	// the check is of the token the sender would use.
 	if s.hcTokens != nil {
 		token, err = s.hcTokens.For(r.Context(), user.ID)
+	} else {
+		token, _, err = s.keys.OpenHardcover(db.UUIDString(user.ID), token, "")
 	}
 	var who providers.HardcoverUser
 	if err == nil {
@@ -231,9 +239,11 @@ func (s *service) handleUnlinkMyHardcover(w http.ResponseWriter, r *http.Request
 	// Best effort — it is forgotten here either way.
 	if auth, err := s.q.GetHardcoverAccountAuth(r.Context(), user.ID); err == nil &&
 		auth.Method == "device" && auth.RefreshToken != "" {
-		if o, ok := s.hardcover.(hardcoverOAuth); ok {
+		_, refresh, openErr := s.keys.OpenHardcover(db.UUIDString(user.ID), auth.AccessToken, auth.RefreshToken)
+		o, ok := s.hardcover.(hardcoverOAuth)
+		if openErr == nil && ok {
 			if clientID := s.hardcoverClientID(r.Context()); clientID != "" {
-				if err := o.HardcoverRevoke(r.Context(), clientID, auth.RefreshToken); err != nil {
+				if err := o.HardcoverRevoke(r.Context(), clientID, refresh); err != nil {
 					s.logger.Info("api: hardcover did not take back a sign-in", "error", err)
 				}
 			}

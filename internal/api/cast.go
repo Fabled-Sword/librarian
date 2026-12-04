@@ -130,7 +130,7 @@ func (s *service) handleCastLinks(w http.ResponseWriter, r *http.Request) {
 	speedValue := cast.SpeedValue(speed)
 	var total float64
 	for _, row := range rows {
-		total += numeric(row.MediaFile.DurationSeconds)
+		total += db.Float(row.MediaFile.DurationSeconds)
 	}
 	exp := time.Now().Add(cast.Lifetime(total-req.FromSeconds, speedValue)).Unix()
 	origin := s.origin(r)
@@ -140,7 +140,7 @@ func (s *service) handleCastLinks(w http.ResponseWriter, r *http.Request) {
 	var at float64
 	for _, row := range rows {
 		f := row.MediaFile
-		duration := numeric(f.DurationSeconds)
+		duration := db.Float(f.DurationSeconds)
 		shape := cast.ShapeFor(f.CurrentPath, speedValue, req.Accepts)
 		if shape.Rendered && duration <= 0 {
 			// A render declares its length before it starts, and with no

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"slices"
 	"sort"
-	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
@@ -14,6 +13,7 @@ import (
 	"github.com/Fabled-Sword/librarian/internal/db/dbq"
 	"github.com/Fabled-Sword/librarian/internal/grouping"
 	"github.com/Fabled-Sword/librarian/internal/ingest"
+	"github.com/Fabled-Sword/librarian/internal/pointer"
 	"github.com/Fabled-Sword/librarian/internal/providers"
 )
 
@@ -315,13 +315,7 @@ func rating(r float64) pgtype.Numeric {
 	if r <= 0 {
 		return pgtype.Numeric{}
 	}
-	var n pgtype.Numeric
-	// A rating is one or two decimals; scanning the text form keeps the
-	// conversion in one place rather than hand-rolling coefficient and expo.
-	if err := n.Scan(strconv.FormatFloat(r, 'f', 2, 64)); err != nil {
-		return pgtype.Numeric{}
-	}
-	return n
+	return db.Numeric(r, 2)
 }
 
 // settle marks an author done until their cache lifetime passes. A failure
@@ -754,7 +748,7 @@ func applyBook(ctx context.Context, q *dbq.Queries, workID pgtype.UUID, b provid
 		return err
 	}
 	if err := write("subtitle", b.Subtitle != "", func() error {
-		return q.SetWorkSubtitle(ctx, dbq.SetWorkSubtitleParams{WorkID: workID, Subtitle: orNil(b.Subtitle)})
+		return q.SetWorkSubtitle(ctx, dbq.SetWorkSubtitleParams{WorkID: workID, Subtitle: pointer.NonZero(b.Subtitle)})
 	}); err != nil {
 		return err
 	}
@@ -851,13 +845,6 @@ func provenance(ctx context.Context, q *dbq.Queries, kind string, id pgtype.UUID
 		return fmt.Errorf("record provenance of %s: %w", field, err)
 	}
 	return nil
-}
-
-func orNil(s string) *string {
-	if s == "" {
-		return nil
-	}
-	return &s
 }
 
 func nonNil(list []string) []string {

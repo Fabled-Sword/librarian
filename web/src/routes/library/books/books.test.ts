@@ -12,6 +12,8 @@ import Page from './+page.svelte';
 import { fakeFetch, json } from '#lib/fetch.testsupport.ts';
 import { session } from '#lib/session.svelte.ts';
 import { reader } from '#lib/session.testsupport.ts';
+import { book as shelfBook } from '#lib/catalogue.testsupport.ts';
+import type { Book } from '#lib/catalogue.svelte.ts';
 import { shelfQueryFrom, shelfQueryString } from '#lib/shelfbooks.svelte.ts';
 import { nav } from '#lib/nav.testsupport.ts';
 
@@ -22,15 +24,8 @@ const LIBRARIES = [
 	{ id: 'l2', name: 'Books', format: 'ebook' }
 ];
 
-function book(over: Record<string, unknown> = {}) {
-	return {
-		id: 'b1',
-		library_id: 'l1',
-		title: 'The Monster Men',
-		format: 'audiobook',
-		cover_url: '/api/assets/c1',
-		...over
-	};
+function book(over: Partial<Book> = {}): Book {
+	return shelfBook({ cover_url: '/api/assets/c1', ...over });
 }
 
 function serve(books: unknown[]) {

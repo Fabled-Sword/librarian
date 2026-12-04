@@ -71,13 +71,8 @@ func vorbisComment(fields ...string) []byte {
 
 func probeOf(t *testing.T, p string) Probe {
 	t.Helper()
-	f, err := os.Open(p)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer f.Close()
-	info, _ := f.Stat()
-	pr, err := probeFile(f, info.Size(), filepath.Ext(p))
+	f, size := open(t, p)
+	pr, err := probeFile(f, size, filepath.Ext(p))
 	if err != nil {
 		t.Fatal(err)
 	}

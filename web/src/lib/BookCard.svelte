@@ -24,7 +24,7 @@
 	const by = $derived(subtitle(book));
 </script>
 
-<article class="card">
+<article class="card fs-stack fs-stack--2">
 	<div class="frame">
 		<a class="well fs-cover-frame" href={bookHref(book.id)} aria-label={book.title}>
 			<!-- The cover whole, or a spine with the title: CoverArt's look,
@@ -125,9 +125,6 @@
 
 <style>
 	.card {
-		display: flex;
-		flex-direction: column;
-		gap: var(--fs-space-2);
 		min-width: 0;
 	}
 

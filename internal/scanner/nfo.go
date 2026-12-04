@@ -190,30 +190,14 @@ func joinParagraphs(lines []string) string {
 
 // nfoText decodes an NFO. UTF-8 when it is valid UTF-8; otherwise Windows-1252,
 // which is what the real ones are — `Walter ScottÆs` in a CP437 viewer is
-// 0x92, a right single quote.
+// 0x92, a right single quote. The same decoding a MOBI header and an XML
+// declaration get, so one book's text reads alike from every file.
 func nfoText(raw []byte) string {
 	raw = bytes.TrimPrefix(raw, []byte("\xef\xbb\xbf"))
 	if utf8.Valid(raw) {
 		return string(raw)
 	}
-	var b strings.Builder
-	for _, c := range raw {
-		switch {
-		case c < 0x80:
-			b.WriteByte(c)
-		case c == 0x91 || c == 0x92:
-			b.WriteByte('\'')
-		case c == 0x93 || c == 0x94:
-			b.WriteByte('"')
-		case c == 0x96 || c == 0x97:
-			b.WriteByte('-')
-		case c == 0x85:
-			b.WriteString("...")
-		case c >= 0xA0:
-			b.WriteRune(rune(c))
-		}
-	}
-	return b.String()
+	return cp1252(raw)
 }
 
 // adoptPackage makes a folder's standalone OPF its sidecar when it has no

@@ -13,7 +13,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/Fabled-Sword/librarian/internal/db"
 	"github.com/Fabled-Sword/librarian/internal/providers"
+	"github.com/Fabled-Sword/librarian/internal/secret"
 	"github.com/Fabled-Sword/librarian/internal/settings"
 )
 
@@ -33,7 +35,7 @@ func (f *fakeFinder) HardcoverMe(_ context.Context, token string) (providers.Har
 // never the token, is told when it stops working, and unlinks it — and none of
 // it is anybody else's to see or undo.
 func TestAReaderLinksTheirOwnHardcoverAccountPostgres(t *testing.T) {
-	h := newHarness(t)
+	h := sealingHarness(t)
 	h.finder.hcTokens = map[string]providers.HardcoverUser{
 		"hc-secret-alice": {ID: 101, Username: "alice"},
 	}
@@ -78,6 +80,13 @@ func TestAReaderLinksTheirOwnHardcoverAccountPostgres(t *testing.T) {
 	}
 	if strings.Contains(raw, "hc-secret") {
 		t.Errorf("the token came back out: %s", raw)
+	}
+	// Stored sealed: the table alone does not give the token away.
+	var stored string
+	if err := h.pool.QueryRow(t.Context(),
+		`SELECT access_token FROM hardcover_accounts WHERE user_id = $1`, aliceID).Scan(&stored); err != nil ||
+		!secret.Sealed(stored) || strings.Contains(stored, "hc-secret") {
+		t.Errorf("stored token = %q %v, want it sealed", stored, err)
 	}
 
 	// Bob sees his own account — none — and his unlink touches only his.
@@ -194,7 +203,7 @@ func (f *fakeFinder) HardcoverRevoke(_ context.Context, _, refresh string) error
 // are paced by Hardcover's interval, and approval stores a renewable
 // sign-in — which unlinking hands back to Hardcover.
 func TestAReaderSignsInToHardcoverWithACodePostgres(t *testing.T) {
-	h := newHarness(t)
+	h := sealingHarness(t)
 	h.finder.hcTokens = map[string]providers.HardcoverUser{"hc_at_device": {ID: 202, Username: "coder"}}
 	readerID, reader := h.user(t, "hc-coder", "full")
 	const path = "/account/hardcover"
@@ -253,12 +262,20 @@ func TestAReaderSignsInToHardcoverWithACodePostgres(t *testing.T) {
 	if p.State != "linked" || p.Account == nil || p.Account.Username != "coder" || p.Account.Method != "device" {
 		t.Fatalf("approved = %+v", p)
 	}
-	var refresh string
+	var access, refresh string
 	var expires time.Time
 	if err := h.pool.QueryRow(t.Context(),
-		`SELECT refresh_token, expires_at FROM hardcover_accounts WHERE user_id = $1`, readerID).Scan(&refresh, &expires); err != nil ||
-		refresh != "hc_rt_device" || time.Until(expires) < 6*24*time.Hour {
-		t.Errorf("stored sign-in: %q %v %v", refresh, expires, err)
+		`SELECT access_token, refresh_token, expires_at FROM hardcover_accounts WHERE user_id = $1`, readerID).
+		Scan(&access, &refresh, &expires); err != nil || time.Until(expires) < 6*24*time.Hour {
+		t.Errorf("stored sign-in: %v %v", expires, err)
+	}
+	// Both tokens stored sealed, and they open to the pair Hardcover gave.
+	if !secret.Sealed(access) || !secret.Sealed(refresh) {
+		t.Errorf("stored in the clear: %q %q", access, refresh)
+	}
+	if a, r, err := h.keys.OpenHardcover(db.UUIDString(readerID), access, refresh); err != nil ||
+		a != "hc_at_device" || r != "hc_rt_device" {
+		t.Errorf("stored pair opens as %q %q %v", a, r, err)
 	}
 	var grants int
 	_ = h.pool.QueryRow(t.Context(), `SELECT count(*) FROM hardcover_device_grants`).Scan(&grants)

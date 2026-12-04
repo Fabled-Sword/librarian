@@ -17,24 +17,6 @@ func writeEPUB(t *testing.T, dir, name, opfPath, opf string) string {
 	return p
 }
 
-func readEPUBFile(t *testing.T, path string) Tags {
-	t.Helper()
-	f, err := os.Open(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer f.Close()
-	info, err := f.Stat()
-	if err != nil {
-		t.Fatal(err)
-	}
-	tags, err := readTags(f, info.Size(), ".epub")
-	if err != nil {
-		t.Fatalf("readTags: %v", err)
-	}
-	return tags
-}
-
 // The War of the Worlds's real OPF, trimmed. Every awkward part of it is load-bearing:
 // three dc:title elements, a hyphenated ISBN, a full date, and a dc:source
 // carrying a SECOND isbn that is not this edition's.
@@ -63,7 +45,7 @@ const martianOPF = `<?xml version="1.0" encoding="UTF-8"?>
 func TestReadEPUBTakesTheOPFApart(t *testing.T) {
 	dir := t.TempDir()
 	p := writeEPUB(t, dir, "martian.epub", "Wells_9780000000279_epub3_opf_r1.opf", martianOPF)
-	tags := readEPUBFile(t, p)
+	tags := tagsOf(t, p)
 
 	// THE FIRST title. EPUB 3 allows several refined by a title-type meta, and
 	// this book carries "The War of the Worlds", "The War of the Worlds", "A Novel" in that order —
@@ -120,7 +102,7 @@ func TestReadEPUBFollowsContainerXML(t *testing.T) {
 	opf := `<package xmlns:dc="http://purl.org/dc/elements/1.1/"><metadata>
 	  <dc:title>The Circular Staircase</dc:title></metadata></package>`
 	p := writeEPUB(t, dir, "nested.epub", "OEBPS/content/package.opf", opf)
-	if got := readEPUBFile(t, p).Title; got != "The Circular Staircase" {
+	if got := tagsOf(t, p).Title; got != "The Circular Staircase" {
 		t.Errorf("title = %q, want The Circular Staircase", got)
 	}
 }
@@ -210,7 +192,7 @@ func TestReadEPUBTakesCalibreSeries(t *testing.T) {
 	p := writeEPUB(t, dir, "london.epub", "c.opf", opfWith(
 		`<meta content="South Sea Tales" name="calibre:series"/>`+
 			`<meta content="7.0" name="calibre:series_index"/>`))
-	tags := readEPUBFile(t, p)
+	tags := tagsOf(t, p)
 	if tags.Series != "South Sea Tales" {
 		t.Errorf("series = %q, want South Sea Tales", tags.Series)
 	}
@@ -228,7 +210,7 @@ func TestReadEPUBTakesBelongsToCollection(t *testing.T) {
 		`<meta property="belongs-to-collection" id="c01">Romans Nationaux</meta>`+
 			`<meta property="collection-type" refines="#c01">series</meta>`+
 			`<meta property="group-position" refines="#c01">7</meta>`))
-	tags := readEPUBFile(t, p)
+	tags := tagsOf(t, p)
 	if tags.Series != "Romans Nationaux" || tags.SeriesIndex != "7" {
 		t.Errorf("series = %q/%q, want Romans Nationaux/7", tags.Series, tags.SeriesIndex)
 	}
@@ -242,7 +224,7 @@ func TestABoxedSetIsNotASeries(t *testing.T) {
 	p := writeEPUB(t, dir, "set.epub", "c.opf", opfWith(
 		`<meta property="belongs-to-collection" id="c01">2 Books Collection Set</meta>`+
 			`<meta property="collection-type" refines="#c01">set</meta>`))
-	if got := readEPUBFile(t, p).Series; got != "" {
+	if got := tagsOf(t, p).Series; got != "" {
 		t.Errorf("series = %q, want empty: collection-type said set, not series", got)
 	}
 }
@@ -253,7 +235,7 @@ func TestAPositionWithoutASeriesIsDropped(t *testing.T) {
 	dir := t.TempDir()
 	p := writeEPUB(t, dir, "orphan.epub", "c.opf",
 		opfWith(`<meta content="3" name="calibre:series_index"/>`))
-	tags := readEPUBFile(t, p)
+	tags := tagsOf(t, p)
 	if tags.Series != "" || tags.SeriesIndex != "" {
 		t.Errorf("series = %q/%q, want both empty", tags.Series, tags.SeriesIndex)
 	}
@@ -271,7 +253,7 @@ func TestALatin1PackageDocumentIsRead(t *testing.T) {
 		"<dc:creator opf:file-as=\"Robinson, Kim Stanley\" opf:role=\"aut\">Edward Page Mitchell</dc:creator>" +
 		"</metadata></package>"
 	p := writeEPUB(t, t.TempDir(), "latin1.epub", "Robi_9780307573957_epub_opf_r1.opf", opf)
-	tags := readEPUBFile(t, p)
+	tags := tagsOf(t, p)
 	if tags.Title != "Café “Noir”" {
 		t.Errorf("title = %q", tags.Title)
 	}
